@@ -1,0 +1,32 @@
+.hero{position:relative;height:100svh;min-height:620px;max-height:1100px;overflow:hidden;overflow:clip;color:var(--ink);--m:clamp(20px,3.6vw,72px);background:linear-gradient(#5aa9ff,#8fc6ff 55%,#cfe6ff);border-radius:0 0 var(--r) var(--r)}
+.hero>*{position:absolute;z-index:3}
+.hero h1{z-index:1;left:0;right:0;top:clamp(84px,11.2svh,122px);display:flex;justify-content:center;column-gap:.23em;font-weight:600;font-size:min(9.75vw,25svh);line-height:.98;letter-spacing:-.058em;pointer-events:none;-webkit-user-select:none;user-select:none}
+.hero h1 span:nth-child(n+3){color:var(--blue)}
+.flag{inset:0;z-index:2!important}
+.flag>*{position:absolute;left:0;top:0;max-width:none;pointer-events:none}
+.flag img{transform-origin:0 0;transition:opacity .3s .15s}
+.flag canvas{width:100%;height:100%;opacity:0;transition:opacity .3s}
+.flag canvas.in{opacity:1}
+.flag.on img{opacity:0}
+.hero :is(.lead,.act){bottom:clamp(24px,4.4svh,46px)}
+.lead{left:var(--m);width:clamp(250px,21vw,310px);font-size:clamp(17px,1.4vw,22px);line-height:1.35;letter-spacing:-.02em;text-wrap:pretty;pointer-events:none}
+.act{right:var(--m);display:flex;gap:12px}
+@media(max-width:820px){
+  .hero{--h:clamp(560px,100svh,184vw);height:var(--h);min-height:0;--m:16px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;padding:0 16px max(14px,calc(var(--dock) + 10px - (100svh - var(--h))))}
+  .hero h1{top:78px;display:grid;grid-template-columns:auto auto;font-size:18.500vw;line-height:.89}
+  .hero :is(.lead,.act){position:relative;inset:auto}
+  .lead{width:auto;margin:0 4px 14px;font-size:min(17px,4.400vw);text-align:center;text-wrap:balance}
+  .act{display:grid;gap:4px;justify-items:center}
+  .act .btn.blue{width:100%}
+  .act .btn.clear{background:none;min-height:46px;padding:0 20px;font-weight:500;font-size:min(15.500px,3.950vw);gap:7px}
+  .act .btn.clear .i{width:18px;height:18px}
+}
+@media(min-width:561px) and (max-width:820px){
+  .hero{--h:clamp(760px,100svh,140vw);padding:0 24px max(24px,calc(var(--dock) + 14px - (100svh - var(--h))));--m:24px}
+  .hero h1{font-size:18vw}
+  .lead{font-size:19px;margin:18px 0 20px}
+}
+@media(max-width:560px) and (max-height:700px){
+  .hero .act .btn.clear{display:none}
+  .hero .lead{margin-bottom:12px}
+}

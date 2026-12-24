@@ -1,0 +1,28 @@
+<section id="cards">
+  <div class="wrap">
+    <div class="cd" id="cd" data-tone="0">
+      <i class="tone t0" aria-hidden="true"></i><i class="tone cd-t1" aria-hidden="true"></i><i class="tone cd-t2" aria-hidden="true"></i>
+      <h2><span>MTONGA</span> <span>CARD</span></h2>
+      <div class="cd-word" aria-hidden="true"><span>MTONGA</span> <span>CARD</span></div>
+      <div class="cd-stage" id="cd-stage" role="group"><picture><source media="(max-width:560px)" srcset="img/mk-show-s.webp" width="1000" height="638"><img class="cd-pic" src="img/mk-show.webp" width="2180" height="552" alt="" loading="lazy" draggable="false"></picture></div>
+      <div class="cd-do">
+        <b class="cd-name" id="cd-name" aria-live="polite">Синяя</b>
+        <button class="cd-flip" id="cd-flip" type="button"><svg class="i"><use href="#g-arrow-clockwise"/></svg></button>
+        <div class="cd-tray cd-set" id="cd-set" role="radiogroup"></div>
+        <a class="btn blue cd-go" href="/card" data-t="cdGet">Получить карту</a>
+      </div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="mx" id="mx">
+      <h2 id="mx-h"><span class="on" data-t="mxH">Слияние</span><span id="mx-two" aria-live="polite"></span></h2>
+      <div class="mx-stage" id="mx-stage"><img class="cd-pic" src="img/mk-fuse.webp" width="1400" height="653" alt="" loading="lazy" draggable="false"></div>
+      <p class="mx-p" data-t="mxP">Две карты дают одну общую. Токены остаются у каждого.</p>
+      <div class="mx-do">
+        <div class="cd-tray"><b data-t="mxA">Фон</b><div id="mx-a" role="radiogroup"></div></div>
+        <button class="btn white" id="mx-go" type="button"></button>
+        <div class="cd-tray mx-gems"><b data-t="mxB">Камни</b><div id="mx-b" role="radiogroup"></div></div>
+      </div>
+    </div>
+  </div>
+</section>

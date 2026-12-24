@@ -1,0 +1,30 @@
+.qr-b{flex:none;display:grid;place-items:center;width:60px;height:60px;padding:0;border-radius:18px;background:#fff;color:var(--ink);transition:transform .5s var(--spring)}
+.qr-b .i{width:60%;height:60%}
+.qr-b:active{transform:scale(.92)}
+html:has(#qr[open]){overflow:hidden;scrollbar-gutter:stable}
+#qr{--s:min(100vw - 32px,100dvh - 300px,500px);inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;background:none;color:#fff;overflow:hidden;overscroll-behavior:contain;touch-action:none}
+#qr[open]{display:grid;justify-items:center;align-content:center;gap:26px}
+#qr:focus-visible{outline:none}
+#qr :focus-visible{outline-color:#fff}
+#qr .shut{color:var(--ink);transition:transform .5s var(--spring),opacity .16s;animation:qr-in .4s .1s backwards}
+#qr::backdrop{background:rgba(6,18,43,.95);transition:opacity .26s;animation:qr-in .3s}
+#qr.out::backdrop{opacity:0}
+@keyframes qr-in{from{opacity:0}}
+.qr-sq{position:relative;width:var(--s);height:var(--s);border-radius:calc(var(--s)*.14);background:#fff;color:var(--ink);transform-origin:0 0;will-change:transform}
+.qr-sq svg{position:absolute;display:block}
+#qr-i{inset:20%;width:60%;height:60%;opacity:0}
+#qr-m{inset:0;width:100%;height:100%;fill:currentColor}
+.qr-say{display:grid;justify-items:center;width:min(100% - 32px,500px);text-align:center;transition:opacity .16s;animation:qr-up .5s .12s var(--ease) backwards}
+.out .qr-say,.out .shut{opacity:0}
+@keyframes qr-up{from{opacity:0;transform:translateY(24px)}}
+.qr-say h2{font-size:clamp(26px,3vw,34px);line-height:1.1;letter-spacing:-.045em}
+.qr-say p{margin-top:8px;font-size:clamp(15px,4.2vw,18px);line-height:1.35;overflow-wrap:anywhere}
+.qr-say p i{display:block;font-style:normal;white-space:nowrap}
+.qr-say .btn{min-width:216px;margin-top:20px}
+.qr-say :is(p,.btn)[hidden]{display:none}
+@media(hover:hover){.qr-b:hover{transform:scale(1.06)}}
+@media(max-height:560px) and (min-width:560px){
+  #qr{--s:min(100dvh - 32px,46vw)}
+  #qr[open]{grid-template-columns:auto auto;justify-content:center;align-items:center;gap:32px}
+  .qr-say{width:min(100%,360px)}
+}

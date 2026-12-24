@@ -1,0 +1,96 @@
+.wear{display:grid;grid-template-columns:minmax(0,1fr) min(52%,calc(100svh - 120px));grid-template-rows:1fr auto;padding:0;-webkit-user-select:none;user-select:none}
+.wear-say{padding:var(--in) var(--in) 0;container-type:inline-size}
+.wear-say h2{font-size:clamp(48px,23cqi,168px);line-height:.9;letter-spacing:-.06em}
+.wear-say p{margin-top:clamp(16px,1.800vw,28px);max-width:19em;font-size:clamp(18px,1.500vw,23px);line-height:1.38;letter-spacing:-.018em;text-wrap:balance;color:var(--sky)}
+.wear-say,.wear-do{position:relative;z-index:1}
+.wear-box{position:relative;grid-column:2;grid-row:1/3;aspect-ratio:1;margin:20px 20px 20px 0;touch-action:pan-y;cursor:grab;-webkit-touch-callout:none}
+.mine .wear-box{touch-action:none}
+.wear .wear-box:focus-visible{outline-offset:5px;border-radius:50%}
+.wear .wear-box.mouse:focus-visible{outline:none}
+.wear-box.hold{cursor:grabbing}
+.wear-box canvas{display:block;width:100%;height:100%;border-radius:28px;background:var(--sky)}
+.wear-box::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:50%;box-shadow:0 0 0 200px var(--ink);transition:opacity .35s var(--ease)}
+.wear-box.hold::after{opacity:.62}
+.wear-grab{position:absolute;left:0;top:0;width:100px;height:100px;margin:-50px 0 0 -50px;touch-action:none;will-change:transform}
+.wear-grip{position:absolute;z-index:1;left:0;top:0;width:52px;height:52px;margin:-26px 0 0 -26px;padding:0;display:grid;place-items:center;cursor:nesw-resize;touch-action:none;opacity:0;transition:opacity .3s;will-change:transform}
+.wear-grip i{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:#fff;color:var(--ink);box-shadow:0 5px 14px rgba(6,18,43,.24);transition:transform .4s var(--spring)}
+.ready .wear-grip{opacity:1}
+.wear-grip .i{width:24px;height:24px;stroke-width:3}
+.wear-grip:active i{transform:scale(1.18)}
+.wear-do{display:grid;gap:8px;padding:var(--in);align-content:end;width:100%;max-width:calc(456px + var(--in)*2)}
+.wear-kit{display:flex;gap:8px}
+.wear-tray{display:flex;gap:4px;padding:6px;border-radius:28px;background:rgba(197,222,251,.16)}
+.wear-tray button{position:relative;display:grid;place-items:center;height:76px;border-radius:22px;padding:0;transition:background-color .25s,transform .5s var(--spring)}
+.wear-tray button:active{transform:scale(.94)}
+.wear-caps,.wear-bg{flex:1 1 0}
+.wear-bg.off{display:none}
+.wear-tray button{flex:1;min-width:0}
+.wear-caps img{width:72px;pointer-events:none;transition:transform .6s var(--spring)}
+.wear-caps [aria-checked=true]{background:var(--sky)}
+.wear-caps [aria-checked=true] img{transform:scale(1.06)}
+.wear-bg button{background:var(--c);color:var(--k)}
+.wear-bg .i{width:24px;height:24px;stroke-width:2.4;transform:scale(0);transition:transform .45s var(--spring)}
+.wear-bg [aria-checked=true] .i{transform:none}
+.wear-size{align-items:center;gap:18px;height:64px;padding:0 14px 0 24px;border-radius:32px;font-weight:600;letter-spacing:-.015em;cursor:pointer}
+.wear-size input{flex:1;min-width:0;height:64px;margin:0;-webkit-appearance:none;appearance:none;background:none;cursor:pointer;--fill:50%}
+.wear-size input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#fff var(--fill),rgba(197,222,251,.24) 0)}
+.wear-size input::-webkit-slider-thumb{-webkit-appearance:none;width:36px;height:36px;margin-top:-14px;border:0;border-radius:50%;background:#fff}
+.wear-size input::-moz-range-track{height:8px;border-radius:4px;background:rgba(197,222,251,.24)}
+.wear-size input::-moz-range-progress{height:8px;border-radius:4px;background:#fff}
+.wear-size input::-moz-range-thumb{width:36px;height:36px;border:0;border-radius:50%;background:#fff}
+.wear-size input:focus-visible{outline-offset:-6px;border-radius:32px}
+.wear-go{display:flex;gap:8px;margin-top:6px}
+.wear-go .btn{flex:1 1 0;min-width:0;padding:0 12px}
+.wear-pick{position:relative;cursor:pointer}
+.wear-pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:0;cursor:pointer}
+.wear-pick:has(:focus-visible){outline:3px solid #fff;outline-offset:3px}
+.wear :focus-visible{outline-color:#fff}
+.wear-do button{touch-action:manipulation}
+.wear.mine .wear-pick{background:rgba(197,222,251,.16);color:#fff}
+.wear.mine #wear-save{background:var(--blue);color:#fff}
+html:has(#wear-out[open]){overflow:hidden;scrollbar-gutter:stable}
+#wear-out{border:0;padding:14px;border-radius:44px;width:min(460px,calc(100vw - 16px),calc(100dvh - 190px));margin:auto;color:var(--ink);background:#fff;-webkit-user-select:none;user-select:none}
+#wear-out[open]{animation:up .6s var(--spring)}
+#wear-out::backdrop{background:rgba(6,18,43,.62)}
+#wear-out img{width:100%;height:auto;aspect-ratio:1;border-radius:32px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+#wear-out p{padding:18px 8px 14px;text-align:center;font-weight:600;font-size:20px;line-height:1.25;letter-spacing:-.03em;text-wrap:balance}
+#wear-out .shut{top:24px;right:24px;background:#fff}
+#wear-out .btn{width:100%}
+#wear-out [hidden]{display:none}
+@media(hover:hover){
+  .wear.mine .wear-pick:hover{background:rgba(197,222,251,.26)}
+  .wear-caps button:hover img{transform:scale(1.06)}
+  .wear-grip:hover i{transform:scale(1.12)}
+}
+@media(max-width:1000px) and (min-height:521px){
+  .wear{grid-template-columns:minmax(0,1fr);grid-template-rows:none}
+  .wear-box{grid-column:1;grid-row:auto;margin:24px auto 4px}
+  .wear-do{padding:14px;max-width:none}
+}
+@media(min-width:621px) and (max-width:1000px) and (min-height:521px){
+  .wear-say h2{font-size:11.200cqi;white-space:nowrap}
+  .wear-say p{max-width:none;margin-top:14px;font-size:21px}
+  .wear-box{width:min(100% - 24px,58svh)}
+}
+@media(max-width:620px){
+  .wear-say h2{font-size:clamp(44px,22cqi,150px)}
+  .wear-box{width:min(100% - 24px,56svh)}
+  .wear-tray button{height:64px}
+  .wear-bg button{border-radius:18px}
+  .wear-caps img{width:58px}
+  .wear-size,.wear-size input{height:60px}
+  .wear-size{border-radius:28px;padding:0 12px 0 20px}
+}
+@media(max-height:520px){
+  .wear{grid-template-columns:minmax(0,1fr) min(50%,calc(100svh - 24px))}
+  .wear-say h2{font-size:clamp(40px,15cqi,90px)}
+  .wear-tray button{height:56px}
+  .wear-caps img{width:50px}
+  .wear-size,.wear-size input{height:52px}
+  .wear-go .btn{min-height:52px}
+}
+@media(max-width:360px){
+  .wear-caps img{width:48px}
+  .wear-tray button{height:56px}
+  .wear-go .btn{padding:0 6px;font-size:16.500px}
+}

@@ -1,0 +1,45 @@
+<section class="wrap" id="mycard">
+  <div class="cd mk" id="mk" data-tone="0" data-at="wait">
+    <i class="tone t0" aria-hidden="true"></i><i class="tone cd-t1" aria-hidden="true"></i><i class="tone cd-t2" aria-hidden="true"></i>
+    <h1 id="mk-h"><span>MTONGA</span> <span>CARD</span></h1>
+    <div class="mk-stage" id="mk-stage" role="img"><img class="cd-pic" id="mk-pic" src="img/mk-blue.webp" width="900" height="630" alt="" draggable="false"></div>
+    <div class="mk-stage mk-mix" id="mk-mix" hidden></div>
+    <div class="mk-do">
+      <div class="mk-say" aria-live="polite"><b id="mk-t"></b><i class="mk-bar" id="mk-bar" hidden><i></i></i><p id="mk-p"></p></div>
+      <div class="mk-go" id="mk-go"></div>
+    </div>
+  </div>
+</section>
+<section class="wrap mk-own" id="mk-own" hidden>
+  <h2 data-t="mkC">Цвет карты</h2>
+  <div class="mk-row" id="mk-set"></div>
+  <h2 id="mk-fh" data-t="mkF" hidden>Ваши слияния</h2>
+  <div class="mk-row mk-two" id="mk-two" hidden></div>
+  <div class="mk-pair">
+    <form class="mk-nick" id="mk-nick" novalidate>
+      <h2><label for="mk-in" data-t="mkN">Ник на карте</label></h2>
+      <div class="mk-line"><span aria-hidden="true">@</span><input id="mk-in" type="text" maxlength="33" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="nickname"></div>
+      <p id="mk-ne" role="alert"></p>
+      <button class="btn blue" type="submit" id="mk-ns" data-t="mkS">Сохранить</button>
+    </form>
+    <div class="mk-inv" id="mk-inv">
+      <h2 data-t="mkI">Слить карту с другом</h2>
+      <p id="mk-ip" data-t="mkIp">Фон будет с вашей карты, камни с карты друга. Токены останутся у каждого.</p>
+      <img class="mk-duo" src="img/mk-fuse.webp" width="1400" height="653" alt="" loading="lazy" draggable="false">
+      <div class="mk-ib" id="mk-ib"></div>
+    </div>
+  </div>
+</section>
+<dialog class="mk-pay" id="mk-pay" aria-labelledby="mk-ph">
+  <button class="mk-x" id="mk-x" type="button"><svg class="i"><use href="#i-x"/></svg></button>
+  <h2 id="mk-ph"></h2>
+  <b class="mk-sum" id="mk-sum"></b>
+  <p id="mk-ps" role="status"></p>
+  <button class="btn blue" id="mk-pb" type="button"></button>
+  <div class="mk-hand" id="mk-hand">
+    <h3 data-t="mkH">Или переведите сами</h3>
+    <button type="button" id="mk-a1"><small data-t="mkA">Адрес</small><b></b><svg class="i"><use href="#i-copy"/></svg></button>
+    <button type="button" id="mk-a2"><small data-t="mkM">Комментарий, без него перевод не найдём</small><b></b><svg class="i"><use href="#i-copy"/></svg></button>
+    <a class="link" id="mk-al" data-t="mkL">Открыть в приложении кошелька</a>
+  </div>
+</dialog>

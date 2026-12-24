@@ -1,0 +1,49 @@
+(() => {
+  const { $, $$, en, on, data, num, pick, loc, calm } = M; en({ swH: 'How much MTONGA for your GRAM', swBuy: 'Buy MTONGA' });
+  const box = $('#swap'), ctl = $('.sw-ctl', box), slab = $('.sw-slab', box), knob = $('.sw-knob', box), type = $('.sw-type', box), range = $('.sw-range', box), nums = $$('.sw-num b', box), roll = $('.sw-roll', box), MAX = 100, FEE = .01, MARKS = [5, 10, 25, 50];
+  const STOPS = [1, ...MARKS, MAX], N = STOPS.length - 1, toT = (v) => { if (v <= 1) return 0; if (v >= MAX) return 1; const i = STOPS.findIndex((q) => q > v) - 1; return (i + Math.log(v / STOPS[i]) / Math.log(STOPS[i + 1] / STOPS[i])) / N; }, toV = (t) => { const i = Math.min(N - 1, Math.floor(t * N)); return STOPS[i] * (STOPS[i + 1] / STOPS[i]) ** (t * N - i); }, snap = (v) => { const m = MARKS.find((q) => Math.abs(toT(q) - toT(v)) < .016); return m || (v < 10 ? Math.round(v * 2) / 2 : Math.round(v)); };
+  let v = 10, W = 0, K = 56, EDGE = 44, anim = 0, touched = false;
+
+  const pool = () => { const m = data.market; if (!m || !(m.liquidity_usd > 0) || !(m.native_usd > 0)) return null; const x = m.liquidity_usd / 2 / m.native_usd, d = data.deal; let p = m.price_usd / m.native_usd;
+    if (d && d.gram < x / 4) { const q = d.buy ? d.gram * (1 - FEE) / d.mt * x / (x - d.gram * (1 - FEE)) : d.gram / (d.mt * (1 - FEE)) * x / (x + d.gram); if (Math.abs(q / p - 1) < (d.at > (m.updated_at || Infinity) * 1000 ? .6 : .15)) p = q; }
+    return { x, y: x / p, p, usd: p * m.native_usd }; };
+  const deal = (sum, P) => { const q = sum * (1 - FEE), got = P.y * q / (P.x + q); return { got, usd: got * P.usd, up: ((P.x + q) / P.x) ** 2 - 1 }; };
+
+  const COL = '0123456789'.split('').join('<br>'); let cols = [], wide = {};
+  let sign = .76, word = 4, fat = .58; const out = $('.sw-out', box);
+  const measure = () => { const e = document.createElement('span'); e.style.cssText = 'position:absolute;visibility:hidden;font-size:100px'; roll.append(e); for (const c of '0123456789') { e.textContent = c; wide[c] = e.getBoundingClientRect().width / 100 - .05; } e.remove(); fat = Math.max(...Object.values(wide)); const em = parseFloat(getComputedStyle(out).fontSize), w = (q) => $(q, out).getBoundingClientRect().width / em; sign = w('em') + .16; word = w('.sw-sum + span'); };
+  const spin = (n) => { const t = [...num(n)].reverse(); if (!cols.length) roll.textContent = ''; while (cols.length > t.length) cols.pop().remove(); const born = [];
+    t.forEach((c, i) => { const digit = c >= '0' && c <= '9', tag = digit ? 'I' : 'U'; let e = cols[i]; if (!e || e.tagName !== tag) { const f = document.createElement(tag); if (digit) { f.innerHTML = `<s>${COL}</s>`; f.style.setProperty('--d', 0); } if (e) e.replaceWith(f); else roll.prepend(f); cols[i] = e = f; if (digit) born.push(e); } if (!digit) { e.textContent = c; e.style.width = c === ',' ? '.29em' : ''; } });
+    if (born.length) void roll.offsetWidth; t.forEach((c, i) => { if (c >= '0' && c <= '9') { cols[i].style.setProperty('--d', c); if (wide[c]) cols[i].style.width = `${wide[c].toFixed(3)}em`; } }); const long = sign + t.reduce((a, c) => a + (c >= '0' && c <= '9' ? fat : c === ',' ? .29 : .21), 0); out.style.setProperty('--row', (long + .17 + word).toFixed(3)); out.style.setProperty('--col', Math.max(long, word).toFixed(3)); };
+
+  const near = (n) => { const q = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(n, 1))) - 3); return Math.floor(n / q) * q; };
+  let talk = 0; const money = (n) => { const t = n.toLocaleString(loc(), { minimumFractionDigits: n < 1000 ? 2 : 0, maximumFractionDigits: n < 1000 ? 2 : 0 }); return pick(`${t}\u00a0$`, `$${t}`); };
+  const count = () => { const P = pool(), line = $('.sw-usd', box); box.classList.toggle('bad', !P && !!data.marketBad); if (!P) { line.textContent = data.marketBad ? pick('Цена сейчас не загрузилась, посчитаем через минуту.', 'The price is not loading right now, trying again in a minute.') : ''; return; }
+    const r = deal(v, P), up = r.up * 100, got = near(r.got); spin(got); line.innerHTML = `<b>${pick(`Это ${money(r.usd)} по цене сейчас.`, `That is ${money(r.usd)} at the current price.`)}</b>${up > 3 ? `${pick(`Такая покупка поднимет её на ${num(up)}\u00a0%.`, `A buy this size moves it up ${num(up)}%.`)} ` : ''}${pick('Комиссии сети и\u00a0бота сюда не входят.', 'Network and bot fees are not included.')}`;
+    clearTimeout(talk); if (touched) talk = setTimeout(() => { $('.sw-say', box).textContent = pick(`Примерно ${num(got)} MTONGA за ${num(v, 2)} GRAM`, `About ${num(got)} MTONGA for ${num(v, 2)} GRAM`); }, 700); };
+
+  let pos = 0; const place = (t) => { pos = t; const x = EDGE + t * (W - EDGE), b = nums[0]; ctl.style.setProperty('--x', `${x.toFixed(1)}px`); ctl.style.setProperty('--kx', `${(x - Math.max(0, t * 5 - 4) ** 2 * K * .5).toFixed(1)}px`); type.style.setProperty('--caret', b.offsetLeft + b.offsetWidth < x ? '#fff' : 'var(--ink)'); };
+  const write = (t) => { nums.forEach((e) => { e.textContent = t || '0'; }); ctl.style.setProperty('--s', Math.min(1, 3.600 / Math.max(3.600, t.length), W < 600 ? 3 / Math.max(3, t.length) : 1)); const b = nums[0]; type.style.transform = `translateX(${b.offsetLeft}px)`; type.style.width = `${b.offsetWidth + 24}px`; };
+  const text = (n) => String(Math.round(n * 100) / 100).replace('.', pick(',', '.'));
+  const marks = () => $$('.sw-marks button', box).forEach((b) => { const m = Number(b.dataset.v); b.style.left = `${EDGE + toT(m) * (W - EDGE)}px`; b.classList.toggle('on', m === v); b.setAttribute('aria-label', `${m} GRAM`); b.setAttribute('aria-pressed', m === v); });
+  const set = (n, o = {}) => { v = n; if (!o.typing) { const t = text(n); type.value = t; if (!o.glide) write(t); } if (document.activeElement !== range) range.value = Math.min(MAX, Math.max(1, n)); range.setAttribute('aria-valuetext', `${text(n)} GRAM`); marks(); count();
+    cancelAnimationFrame(anim); const to = toT(n); if (!o.glide || calm) { write(o.typing ? type.value : text(n)); return place(to); }
+    const from = pos, t0 = performance.now(), go = (now) => { const q = Math.min(1, (now - t0) / 650), e = 1 - (1 - q) ** 4, t = from + (to - from) * e; if (!o.typing) write(q < 1 ? text(snap(toV(t))) : text(n)); place(t); if (q < 1) anim = requestAnimationFrame(go); }; anim = requestAnimationFrame(go); };
+
+  let hold = null; ctl.addEventListener('pointerdown', (e) => { if (e.button || e.target === type) return; hold = { x: e.clientX, y: e.clientY, t: pos, id: e.pointerId, on: false, knob: e.target === knob };
+    if (e.pointerType === 'mouse') ctl.setPointerCapture(e.pointerId); if (hold.knob) ctl.classList.add('drag'); });
+  ctl.addEventListener('pointermove', (e) => { if (!hold || e.pointerId !== hold.id) return; if (e.pointerType === 'mouse' && !e.buttons) { hold = null; return; } const dx = e.clientX - hold.x; if (!hold.on) { const dy = Math.abs(e.clientY - hold.y); if (dy > 6 && dy > Math.abs(dx) && e.pointerType !== 'mouse') { hold = null; ctl.classList.remove('drag'); return; } if (Math.abs(dx) < 5) return; hold.on = true; hold.x = e.clientX; ctl.classList.add('drag'); touched = true; cancelAnimationFrame(anim); hold.t = pos; try { ctl.setPointerCapture(e.pointerId); } catch (_) { } if (document.activeElement === type) type.blur(); return; }
+    const t = Math.min(1, Math.max(0, hold.t + dx / (W - EDGE))), n = snap(toV(t)); if (n !== v) set(n); place(MARKS.includes(n) ? toT(n) : t); });
+  const drop = () => { ctl.classList.remove('drag'); if (hold && hold.on) setTimeout(() => { hold = null; }); else hold = null; }; ctl.addEventListener('pointerup', () => { ctl.classList.remove('drag'); if (hold && !hold.on) return; drop(); }); ctl.addEventListener('pointercancel', drop);
+  ctl.addEventListener('click', (e) => { const was = hold; hold = null; if (was && (was.on || was.knob)) return; if (e.target === type || e.target === knob) return; touched = true; const b = nums[0].getBoundingClientRect(); if (e.clientX > b.left - 14 && e.clientX < b.right + 14) { type.focus({ preventScroll: true }); type.select(); return; }
+    set(snap(toV(Math.min(1, Math.max(0, (e.clientX - slab.getBoundingClientRect().left - EDGE) / (W - EDGE))))), { glide: true }); });
+  type.addEventListener('focus', () => { type.style.pointerEvents = 'auto'; }); type.addEventListener('blur', () => { type.style.pointerEvents = ''; if (!(v > 0)) set(1, { glide: true }); else set(v); });
+  type.addEventListener('input', () => { touched = true; const c = pick(',', '.'); let t = type.value.replace(/[.,]/g, c).replace(new RegExp(`[^\\d${c}]`, 'g'), ''); const i = t.indexOf(c); if (i >= 0) t = t.slice(0, i + 1) + t.slice(i + 1).split(c).join('').slice(0, 2); if (t !== type.value) type.value = t; set(Number(t.replace(',', '.')) || 0, { typing: true, glide: true }); write(t); });
+  type.addEventListener('keydown', (e) => { if (e.key === 'Enter') type.blur(); });
+  range.addEventListener('input', () => { touched = true; set(Number(range.value), { glide: true }); });
+  $('.sw-marks', box).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { touched = true; set(Number(b.dataset.v), { glide: true }); } });
+
+  on('lang', () => { for (const e of [type, range]) e.setAttribute('aria-label', pick('Сумма в GRAM', 'Amount in GRAM')); if (W) set(v); }); on('data', count); on('deal', count);
+  new ResizeObserver(() => { W = slab.clientWidth; K = knob.offsetWidth; EDGE = K / 2 + 16; cancelAnimationFrame(anim); write(type.value); marks(); place(started ? toT(v) : 0); }).observe(slab); document.fonts.load('600 20px Onest', '0123').catch(() => {}).then(() => { measure(); write(type.value); count(); });
+  let started = calm; if (!calm) { const io = new IntersectionObserver((l) => { if (!l.some((e) => e.isIntersecting)) return; io.disconnect(); started = true; if (!touched) set(v, { glide: true }); }, { rootMargin: '0px 0px -14% 0px' }); io.observe(slab); }
+})();

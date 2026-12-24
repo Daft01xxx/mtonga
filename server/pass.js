@@ -1,0 +1,10 @@
+'use strict';
+const crypto = require('node:crypto');
+const COST = { N: 32768, r: 8, p: 1, maxmem: 80 * 1024 * 1024 }, MIN = 10, MAX = 200;
+const key = (password, salt) => new Promise((ok, no) => crypto.scrypt(password.normalize('NFC'), Buffer.from(salt, 'hex'), 32, COST, (e, k) => (e ? no(e) : ok(k))));
+let last = Promise.resolve(); const turn = (fn) => { const r = last.then(fn); last = r.catch(() => {}); return r; };
+const make = (password, at) => turn(async () => { const salt = crypto.randomBytes(16).toString('hex'); return { salt, hash: (await key(password, salt)).toString('hex'), at }; });
+const check = (password, rec) => turn(async () => crypto.timingSafeEqual(await key(password, rec.salt), Buffer.from(rec.hash, 'hex')));
+const good = (p) => typeof p === 'string' && p.length >= MIN && p.length <= MAX;
+const ABC = 'abcdefghjkmnpqrstuvwxyz23456789'; const fresh = () => Array.from({ length: 4 }, () => Array.from({ length: 5 }, () => ABC[crypto.randomInt(ABC.length)]).join('')).join('-');
+module.exports = { make, check, good, fresh, MIN, MAX };

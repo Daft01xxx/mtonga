@@ -1,0 +1,35 @@
+[Unit]
+Description=MTONGA: заказы, кошельки, карты и админка (mtonga.tonkit.io)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mtonga
+Group=mtonga
+WorkingDirectory=/opt/mtonga/server
+LoadCredential=bot:/etc/mtonga/bot.token
+Environment=MT_BOT_TOKEN_FILE=%d/bot
+Environment=NODE_ENV=production MT_PORT=8150 MT_DATA=/var/lib/mtonga MT_URL=https://mtonga.tonkit.io
+EnvironmentFile=/etc/mtonga/env
+Environment=MT_BOT_HOOK=1
+ExecStart=/usr/bin/env node --disable-warning=ExperimentalWarning server.js
+Restart=always
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/mtonga
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+MemoryMax=300M
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,13 @@
+body[data-page=in]{padding-bottom:0}
+body[data-page=in] :is(.menu,.dock,.go,.bar-end){display:none}
+.in-wrap{display:grid;place-items:center;min-height:calc(100svh - 80px);padding-bottom:max(20px,env(safe-area-inset-bottom))}
+.in-card{width:min(100%,520px);display:grid;gap:14px;background:var(--blue);color:#fff}
+.in-h{font-weight:600;font-size:clamp(38px,10vw,56px);line-height:.98;letter-spacing:-.05em;text-wrap:balance}
+.in-p{font-size:18px;line-height:1.35;min-height:2.7em}
+.in-num{width:100%;height:132px;margin:6px 0 4px;border:0;border-radius:32px;background:#fff;color:var(--ink);font:600 88px/1 Onest,system-ui,sans-serif;letter-spacing:.02em;text-align:center;font-variant-numeric:tabular-nums}
+.in-num:focus-visible{outline:4px solid var(--sky);outline-offset:0}
+.in-go{background:var(--ink);min-height:64px;border-radius:32px;font-size:19px}
+.in-card .in-go:hover{background:var(--ink)}
+.in-go:disabled{opacity:.45}
+.in-no{color:#fff;min-height:52px}
+.in-card.end :is(.in-num,.in-go,.in-no){display:none}

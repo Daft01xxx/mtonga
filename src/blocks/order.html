@@ -1,0 +1,123 @@
+<section class="wrap od" id="order" data-color="blue">
+  <h1 class="od-off" data-t="odH1">Заказ кепки MTONGA</h1>
+
+  <div class="od-v od-pick" data-v="pick">
+    <div class="od-stage" id="od-stage" data-q="1" aria-hidden="true">
+      <i class="od-tone"></i>
+      <b class="od-word" data-of="blue"><span data-t="odBlue">Синяя</span></b><b class="od-word" data-of="black"><span data-t="odBlack">Чёрная</span></b>
+      <div class="od-caps" data-of="blue"><img src="img/cap-blue-640.webp" srcset="img/cap-blue-640.webp 640w, img/cap-blue-1070.webp 1070w" sizes="(max-width:820px) 60vw, 40vw" width="1070" height="930" alt=""><img src="img/cap-blue-640.webp" srcset="img/cap-blue-640.webp 640w, img/cap-blue-1070.webp 1070w" sizes="(max-width:820px) 60vw, 40vw" width="1070" height="930" alt=""><img src="img/cap-blue-640.webp" srcset="img/cap-blue-640.webp 640w, img/cap-blue-1070.webp 1070w" sizes="(max-width:820px) 92vw, 46vw" width="1070" height="930" alt=""></div>
+      <div class="od-caps" data-of="black"><img src="img/cap-black-640.webp" srcset="img/cap-black-640.webp 640w, img/cap-black-1070.webp 1070w" sizes="(max-width:820px) 60vw, 40vw" width="1070" height="930" alt=""><img src="img/cap-black-640.webp" srcset="img/cap-black-640.webp 640w, img/cap-black-1070.webp 1070w" sizes="(max-width:820px) 60vw, 40vw" width="1070" height="930" alt=""><img src="img/cap-black-640.webp" srcset="img/cap-black-640.webp 640w, img/cap-black-1070.webp 1070w" sizes="(max-width:820px) 80vw, 46vw" width="1070" height="930" alt=""></div>
+    </div>
+    <div class="card od-form">
+      <h2 data-t="odCap">Кепка MTONGA</h2>
+      <div class="od-colors" role="radiogroup" aria-label="Цвет">
+        <button type="button" role="radio" aria-checked="true" data-c="blue"><i></i><span data-t="odBlue">Синяя</span></button>
+        <button type="button" role="radio" aria-checked="false" tabindex="-1" data-c="black"><i></i><span data-t="odBlack">Чёрная</span></button>
+      </div>
+      <div class="od-row">
+        <p class="od-price"><b class="big" id="od-rub">4 000 ₽</b><span id="od-gram">&nbsp;</span></p>
+        <div class="od-qty" role="group" aria-label="Сколько кепок"><button type="button" data-d="-1" aria-label="Меньше"><svg class="i"><use href="#g-minus"/></svg></button><output id="od-q" aria-live="polite">1</output><button type="button" data-d="1" aria-label="Больше"><svg class="i"><use href="#g-plus"/></svg></button></div>
+      </div>
+      <a class="btn blue od-go" id="od-next" href="/order" role="button" data-t="odNext">Дальше</a>
+      <p class="od-left" id="od-left">&nbsp;</p>
+    </div>
+  </div>
+
+  <form class="od-v od-where" data-v="where" hidden novalidate autocomplete="on">
+    <div class="card od-fields">
+      <h2 data-t="odWhere">Куда отправить</h2>
+      <label class="od-f" data-f="country"><span data-t="odLand">Страна</span><select id="od-land" name="country" autocomplete="country"></select><svg class="i"><use href="#g-caret-down"/></svg></label>
+      <div class="od-else" id="od-else" hidden><p data-t="odElse">В другие страны отправляем через бота.</p><a class="btn white" id="od-bot" target="_blank" rel="noopener" href="https://t.me/mtongalbot"><svg class="i"><use href="#g-telegram-logo"/></svg><span data-t="odBot">Написать боту</span></a></div>
+      <div class="od-rest" id="od-rest">
+        <label class="od-f" data-f="address"><span data-t="odAddr">Город и пункт СДЭК</span><input id="od-address" name="address" autocomplete="street-address" maxlength="300" enterkeyhint="next"><em></em></label>
+        <label class="od-f" data-f="name"><span data-t="odName">Фамилия, имя, отчество</span><input id="od-name" name="name" autocomplete="name" maxlength="120" enterkeyhint="next"><em></em></label>
+        <label class="od-f" data-f="phone"><span data-t="odPhone">Телефон</span><input id="od-phone" name="tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" enterkeyhint="done"><em></em></label>
+      </div>
+      <div class="od-club" id="od-club">
+        <div class="od-join" id="od-join"><p id="od-join-t">&nbsp;</p><button class="btn white" id="od-connect" type="button" data-t="odConnect">Подключить кошелёк</button></div>
+        <div class="od-perks" id="od-perks" hidden>
+          <label class="od-sw"><span id="od-stitch-t">Вышить ник</span><input type="checkbox" role="switch" id="od-stitch-on"><i></i></label>
+          <label class="od-f" data-f="stitch" id="od-stitch-f" hidden><span data-t="odNick">Ник латиницей</span><input id="od-stitch" name="stitch" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="33" enterkeyhint="done"><em></em></label>
+          <label class="od-sw" data-f="plastic" id="od-plastic-f"><span data-t="odPlastic">Положить карту в посылку</span><input type="checkbox" role="switch" id="od-plastic"><i></i></label>
+          <a class="od-sw" id="od-issue" href="/card" hidden><span data-t="odIssue">Выпустите карту, положим её в посылку</span><svg class="i"><use href="#g-caret-right"/></svg></a>
+        </div>
+      </div>
+    </div>
+    <div class="card dark od-sum">
+      <div class="od-sum-cap" aria-hidden="true"><img data-of="blue" src="img/cap-blue-640.webp" width="640" height="557" alt=""><img data-of="black" src="img/cap-black-640.webp" width="640" height="556" alt=""></div>
+      <dl><div><dt id="od-s-cap">&nbsp;</dt><dd id="od-s-caps"></dd></div><div><dt data-t="odShip">Доставка</dt><dd id="od-s-ship"></dd></div><div id="od-s-offs" hidden><dt data-t="odOff">Скидка держателя</dt><dd id="od-s-off"></dd></div></dl>
+      <p class="od-total"><b class="big" id="od-s-rub">&nbsp;</b><span id="od-s-gram">&nbsp;</span></p>
+      <p class="od-err" id="od-err" role="alert" hidden></p>
+      <button class="btn blue od-go" id="od-make" type="submit"><span data-t="odPay">К оплате</span></button>
+      <button class="od-link" type="button" data-back data-t="odBack">Назад</button>
+    </div>
+  </form>
+
+  <div class="od-v od-pay" data-v="pay" hidden>
+    <div class="card od-due">
+      <p class="od-what" id="od-what">&nbsp;</p>
+      <h2 class="od-gram"><b id="od-p-gram">&nbsp;</b>GRAM</h2>
+      <p class="od-rub" id="od-p-rub">&nbsp;</p>
+      <div class="od-time" id="od-time"><i></i><b id="od-clock">15:00</b><span data-t="odTime">на оплату</span></div>
+      <p class="od-err" id="od-p-err" role="alert" hidden></p>
+      <p class="od-err" id="od-few" role="status" hidden></p>
+      <button class="btn white od-go" id="od-wallet" type="button" data-t="odWallet">Оплатить из кошелька</button>
+      <p class="od-state" id="od-state" role="status"><i aria-hidden="true"></i><span></span></p>
+      <button class="od-link" id="od-again" type="button" hidden>&nbsp;</button>
+    </div>
+    <div class="card od-self">
+      <h3 class="od-h3" data-t="odSelf">Или переведите сами</h3>
+      <div class="od-qr"><svg id="od-qr" role="img" aria-label="QR" shape-rendering="crispEdges"><path/></svg><p data-t="odScan">Наведите телефон с кошельком. Адрес, сумма и комментарий подставятся сами.</p></div>
+      <button class="od-copy" type="button" data-k="memo"><span data-t="odMemo">Комментарий, без него перевод не найдётся</span><b id="od-memo">&nbsp;</b><svg class="i"><use href="#i-copy"/></svg></button>
+      <button class="od-copy" type="button" data-k="sum"><span data-t="odSum">Сумма</span><b id="od-sum">&nbsp;</b><svg class="i"><use href="#i-copy"/></svg></button>
+      <button class="od-copy od-long" type="button" data-k="to"><span data-t="odTo">Адрес</span><b id="od-to">&nbsp;</b><svg class="i"><use href="#i-copy"/></svg></button>
+      <div class="od-two"><a class="btn od-soft" id="od-ton" href="/order" data-t="odTon">Открыть приложение</a><button class="btn od-soft" id="od-cancel" type="button" data-t="odCancel">Отменить заказ</button></div>
+    </div>
+  </div>
+
+  <div class="od-v od-spin" data-v="spin" hidden>
+    <div class="od-say"><h2 id="od-spin-h">&nbsp;</h2><p class="od-got" id="od-got" aria-live="polite"></p>
+      <div class="od-spin-go"><button class="btn blue od-go" id="od-spin-b" type="button"><span></span></button><button class="od-link" id="od-all" type="button" data-t="odAll" hidden>Открыть все сразу</button></div></div>
+    <button class="od-mute" id="od-mute" type="button" aria-label="Звук"><svg class="i"><use href="#g-speaker-high"/></svg></button>
+    <i class="od-ground" aria-hidden="true"></i>
+    <div class="od-floor">
+      <div class="sl" id="od-slot" data-on="idle"><div class="sl-m">
+        <img class="sl-body" src="img/slot-body.webp" width="1232" height="1344" alt="" draggable="false">
+        <div class="sl-win"><canvas class="sl-reels"></canvas></div>
+        <img class="sl-on a" src="img/slot-on0.webp" alt="" draggable="false"><img class="sl-on b" src="img/slot-on1.webp" alt="" draggable="false">
+        <div class="sl-out"><p class="od-tag"><small>№</small><b id="od-tag">217</b><span id="od-tag-of">из 555</span></p></div>
+        <div class="sl-lever"><img src="img/slot-lever.webp" alt="" draggable="false"></div>
+        <button class="sl-arm" type="button" aria-label="Дёрнуть рычаг"></button>
+      </div></div>
+    </div>
+    <canvas class="od-gems" id="od-gems" aria-hidden="true"></canvas>
+  </div>
+
+  <div class="od-v od-done" data-v="done" hidden>
+    <div class="od-prize" id="od-prize">
+      <p class="od-num" id="od-num"></p>
+      <div class="od-prize-cap" aria-hidden="true"><img data-of="blue" src="img/cap-blue-640.webp" srcset="img/cap-blue-640.webp 640w, img/cap-blue-1070.webp 1070w" sizes="(max-width:820px) 80vw, 44vw" width="1070" height="930" alt=""><img data-of="black" src="img/cap-black-640.webp" srcset="img/cap-black-640.webp 640w, img/cap-black-1070.webp 1070w" sizes="(max-width:820px) 80vw, 44vw" width="1070" height="930" alt=""></div>
+    </div>
+    <div class="card dark od-next">
+      <div class="od-next-t"><h2 id="od-d-h">&nbsp;</h2><p id="od-d-p">&nbsp;</p></div>
+      <button class="od-copy od-track" id="od-track" type="button" data-k="track" hidden><span data-t="odTrack">Трек-номер</span><b id="od-track-n"></b><svg class="i"><use href="#i-copy"/></svg></button>
+      <div class="od-next-go"><button class="btn white" id="od-share" type="button"><svg class="i"><use href="#g-share-network"/></svg><span id="od-share-t">Поделиться номером</span></button><button class="btn od-night" id="od-tg" type="button" hidden><svg class="i"><use href="#g-telegram-logo"/></svg><span data-t="odTg">Написать мне в Telegram</span></button><a class="btn od-night" href="/me" data-t="odMine">Мои заказы</a></div>
+    </div>
+  </div>
+
+  <div class="od-v od-stop" data-v="stop" hidden>
+    <div class="card od-note" id="od-note">
+      <h2 id="od-n-h">&nbsp;</h2>
+      <p id="od-n-p">&nbsp;</p>
+      <div class="od-rest-pay" id="od-n-pay" hidden>
+        <button class="od-copy" type="button" data-k="memo"><span data-t="odMemo2">Комментарий</span><b></b><svg class="i"><use href="#i-copy"/></svg></button>
+        <button class="od-copy" type="button" data-k="rest"><span data-t="odRest">Осталось доплатить</span><b></b><svg class="i"><use href="#i-copy"/></svg></button>
+        <button class="od-copy od-long" type="button" data-k="to"><span data-t="odTo">Адрес</span><b></b><svg class="i"><use href="#i-copy"/></svg></button>
+      </div>
+      <div class="od-note-cap" aria-hidden="true"><img data-of="blue" src="img/cap-blue-640.webp" srcset="img/cap-blue-640.webp 640w, img/cap-blue-1070.webp 1070w" sizes="(max-width:820px) 70vw, 40vw" loading="lazy" width="1070" height="930" alt=""><img data-of="black" src="img/cap-black-640.webp" srcset="img/cap-black-640.webp 640w, img/cap-black-1070.webp 1070w" sizes="(max-width:820px) 70vw, 40vw" loading="lazy" width="1070" height="930" alt=""></div>
+      <div class="od-note-go"><a class="btn white" id="od-n-a" href="/order">&nbsp;</a><a class="btn od-night" id="od-n-b" href="/me" hidden>&nbsp;</a></div>
+    </div>
+  </div>
+
+  <dialog class="od-pic" id="od-pic"><img alt=""><p data-t="odHold">Удерживайте картинку, чтобы сохранить</p><button class="btn white" type="button" data-t="odClose">Закрыть</button></dialog>
+</section>

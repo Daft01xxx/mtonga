@@ -1,0 +1,39 @@
+<section class="wrap" id="wear">
+  <div class="card dark wear">
+    <div class="wear-say">
+      <h2 data-t="wearH">Кепка на аватарку</h2>
+      <p data-t="wearP">Наденьте кепку на своё фото. Оно никуда не отправляется.</p>
+    </div>
+    <div class="wear-box" id="wear-box" tabindex="0" role="application">
+      <canvas id="wear-cv" width="1024" height="1024" aria-hidden="true"></canvas>
+      <div class="wear-grab" id="wear-grab"></div>
+      <button class="wear-grip" id="wear-grip" type="button" tabindex="-1" aria-hidden="true"><i><svg class="i" viewBox="0 0 24 24"><use href="#i-out" transform="translate(8.700 .4) scale(.62)"/><use href="#i-out" transform="rotate(180 12 12) translate(8.700 .4) scale(.62)"/></svg></i></button>
+    </div>
+    <div class="wear-do">
+      <div class="wear-kit">
+        <div class="wear-tray wear-caps" id="wear-caps" role="radiogroup">
+          <button type="button" role="radio" aria-checked="true" data-wear="blue"><img src="img/cap-blue-640.webp" width="640" height="556" alt="" loading="lazy"></button>
+          <button type="button" role="radio" aria-checked="false" data-wear="black"><img src="img/cap-black-640.webp" width="640" height="556" alt="" loading="lazy"></button>
+        </div>
+        <div class="wear-tray wear-bg" id="wear-bg" role="radiogroup">
+          <button type="button" role="radio" aria-checked="true" data-tint="#c5defb" style="--c:#c5defb;--k:#06122b"><svg class="i"><use href="#i-ok"/></svg></button>
+          <button type="button" role="radio" aria-checked="false" data-tint="#0a5cff" style="--c:#0a5cff;--k:#fff"><svg class="i"><use href="#i-ok"/></svg></button>
+          <button type="button" role="radio" aria-checked="false" data-tint="#ffffff" style="--c:#fff;--k:#06122b"><svg class="i"><use href="#i-ok"/></svg></button>
+          <button type="button" role="radio" aria-checked="false" data-tint="#06122b" style="--c:#06122b;--k:#fff"><svg class="i"><use href="#i-ok"/></svg></button>
+        </div>
+      </div>
+      <label class="wear-tray wear-size"><span data-t="wearSize">Размер</span><input id="wear-range" type="range" min="0" max="1000" step="1" value="500"></label>
+      <div class="wear-go">
+        <label class="btn blue wear-pick"><input id="wear-file" type="file" accept="image/*"><span id="wear-pick">Выбрать фото</span></label>
+        <button class="btn white" id="wear-save" type="button" data-t="wearSave">Сохранить</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<dialog id="wear-out" aria-labelledby="wear-hold">
+  <button class="shut" id="wear-x" type="button"><svg class="i"><use href="#i-x"/></svg></button>
+  <img id="wear-img" width="1024" height="1024" alt="">
+  <p id="wear-hold" data-t="wearHold">Зажмите картинку, чтобы сохранить</p>
+  <button class="btn blue" id="wear-send" type="button" data-t="wearSend" hidden>Отправить</button>
+</dialog>

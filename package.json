@@ -1,0 +1,22 @@
+{
+  "name": "mtonga",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Сайт, магазин и Telegram-бот MTONGA",
+  "scripts": {
+    "build": "npm run build:caps && npm run build:cards && npm run build:pages",
+    "build:pages": "node build.js",
+    "build:caps": "esbuild --bundle --format=esm --minify --target=es2020 --legal-comments=none src/caps/index.js --outfile=caps.js",
+    "build:cards": "esbuild --bundle --format=esm --minify --target=es2020 --legal-comments=none src/card3d/index.js --outfile=card3d.js",
+    "dev": "node tools/dev.js 8490",
+    "server": "npm --prefix server start",
+    "test": "npm --prefix server test"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10",
+    "three": "0.187.0"
+  }
+}
