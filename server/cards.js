@@ -5,7 +5,7 @@ const NICK = /^@?[A-Za-z0-9_]{1,32}$/;
 const worn = (c, h) => (c.base === 'gold' && c.gem === 'gold' && h && !h.gold ? { base: 'blue', gem: 'blue' } : { base: c.base, gem: c.gem });
 
 function create(ctx) {
-  const { cf, store, settings, now, Oops, auth, crypto } = ctx;
+  const { cf, store, settings, now, Oops, auth, crypto, faces } = ctx;
   const byWallet = (w) => (w ? store.one('SELECT * FROM cards WHERE wallet = ?', w) : undefined), byId = (id) => store.one('SELECT * FROM cards WHERE id = ?', id);
   const fusionsOf = (id) => store.all('SELECT * FROM fusions WHERE card_a = ? OR card_b = ? ORDER BY id DESC LIMIT 100', id, id);
   const proc = (n) => String(n).replace('.', ','), many = (n, l) => n.toLocaleString(l);
@@ -21,10 +21,10 @@ function create(ctx) {
   }
   function view(c, h) {
     const all = fusionsOf(c.id), f = c.fusion && all.find((x) => x.id === c.fusion);
-    return { id: String(c.id), nick: c.nick, ...worn(c, h), fusion: f ? pair(c, f) : null, fusions: all.map((x) => pair(c, x)), since: c.created_at, designs: designs(c, h), active: h ? h.enough : null };
+    return { id: String(c.id), nick: c.nick, face: faces.url(c), ...worn(c, h), fusion: f ? pair(c, f) : null, fusions: all.map((x) => pair(c, x)), since: c.created_at, designs: designs(c, h), active: h ? h.enough : null };
   }
-  const open = (c, h) => ({ id: String(c.id), nick: c.nick, ...worn(c, h), fused: !!c.fusion, since: c.created_at, active: h ? h.enough : null });
-  const mine = (wallet, h) => { const c = byWallet(wallet); return c ? view(c, h) : null; };
+  const open = (c, h) => ({ id: String(c.id), nick: c.nick, face: faces.url(c), ...worn(c, h), fused: !!c.fusion, since: c.created_at, active: h ? h.enough : null });
+  const mine = (wallet, h) => { const c = byWallet(wallet); faces.renew(c); return c ? view(c, h) : null; };
 
   async function holder(q, fresh = true) {
     if (!q.s.wallet) throw new Oops(401, 'wallet', 'Подключите кошелёк.', 'Connect a wallet.');
@@ -52,7 +52,7 @@ function create(ctx) {
     let h = null; try { h = await ctx.account.share(c.wallet); } catch (_) { } return view(c, h);
   }
   async function other(q) {
-    const c = /^\d{8}$/.test(q.params.id) ? byId(Number(q.params.id)) : null; if (!c) throw new Oops(404, 'none', 'Такой карты нет.', 'No such card.');
+    const c = /^\d{8}$/.test(q.params.id) ? byId(Number(q.params.id)) : null; if (!c) throw new Oops(404, 'none', 'Такой карты нет.', 'No such card.'); faces.renew(c);
     return open(c, await seen(c.wallet));
   }
   other.limit = [60, 60];
@@ -74,6 +74,14 @@ function create(ctx) {
       store.run('UPDATE cards SET nick = ?, base = ?, gem = ?, fusion = ?, updated_at = ? WHERE id = ?', nick === null ? c.nick : nick, base, gem, fusion, now(), c.id); return view(byId(c.id), h);
     });
   }
+  async function face(q) {
+    if (!q.s.wallet) throw new Oops(401, 'wallet', 'Подключите кошелёк.', 'Connect a wallet.'); const c = has(q.s.wallet), quick = () => { let t; return Promise.race([ctx.account.share(c.wallet), new Promise((ok) => { t = setTimeout(ok, 3000, null); })]).catch(() => null).finally(() => clearTimeout(t)); };
+    if (q.body.off === true) { faces.off(c.id); return view(byId(c.id), await quick()); }
+    if (!q.s.tg_id) throw new Oops(401, 'tg', 'Подключите Telegram.', 'Connect Telegram.'); ctx.bot.need(); const { h } = await holder(q, false);
+    let ok; try { ok = await faces.put(c.id, q.s.tg_id); } catch (_) { throw new Oops(503, 'tg', 'Telegram не отвечает. Попробуйте ещё раз.', 'Telegram is not responding. Try again.'); }
+    if (!ok) throw new Oops(409, 'noface', 'В Telegram нет фото профиля, или оно скрыто настройками приватности.', 'There is no Telegram profile photo, or your privacy settings hide it.'); return view(byId(c.id), h);
+  }
+  face.limit = [12, 60];
   async function buy(q) {
     const d = q.body.design; if (!DESIGNS.includes(d)) throw new Oops(400, 'field', 'Такого фона нет.', 'No such background.', { field: 'design' });
     const { wallet, h } = await holder(q, false), c = has(wallet); if (designs(c, h)[d] === 'have') throw new Oops(409, 'have', 'Этот фон у вас уже есть.', 'You already have this background.');
@@ -92,7 +100,7 @@ function create(ctx) {
   }
   invite.limit = [10, 60];
   async function peek(q) {
-    const { i, a } = invited(q.params.code), b = byWallet(q.s.wallet), ha = await seen(a.wallet), my = !!b && b.id === a.id;
+    const { i, a } = invited(q.params.code), b = byWallet(q.s.wallet); faces.renew(a); const ha = await seen(a.wallet), my = !!b && b.id === a.id;
     return { from: open(a, ha), look: { base: gives(a, ha), gem: b && !my ? gives(b, await seen(b.wallet)) : null }, mine: my, until: i.until };
   }
   peek.limit = [30, 60];
@@ -115,7 +123,7 @@ function create(ctx) {
   return {
     mine,
     routes: {
-      'POST /api/card': issue, 'GET /api/card': get, 'GET /api/card/:id': other, 'POST /api/card/look': look, 'POST /api/card/buy': buy,
+      'POST /api/card': issue, 'GET /api/card': get, 'GET /api/card/:id': other, 'POST /api/card/look': look, 'POST /api/card/face': face, 'POST /api/card/buy': buy,
       'POST /api/card/invite': invite, 'GET /api/card/invite/:code': peek, 'POST /api/card/invite/:code': accept,
     },
   };

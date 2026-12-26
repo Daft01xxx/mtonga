@@ -1,5 +1,5 @@
 'use strict';
-const test = require('node:test'), assert = require('node:assert'), { up } = require('./who');
+const test = require('node:test'), assert = require('node:assert'), { up, till, init, TOKEN } = require('./who');
 
 test('карта: выпуск от миллиона монет, повтор та же, чужая без кошелька', async () => {
   const w = await up({ bot: false }), g = w.guest(), x = w.guest();
@@ -8,7 +8,7 @@ test('карта: выпуск от миллиона монет, повтор т
     w.share.set(raw, 'сбой'); assert.equal((await g.post('/api/card')).error, 'net'); w.share.set(raw, 1_000_000_000_000n);
     const [a, b] = await Promise.all([g.post('/api/card'), g.post('/api/card')]); assert.match(a.id, /^\d{8}$/); assert.equal(a.id, b.id); assert.deepEqual(w.asked.at(-1), [raw, true], 'доля спрошена свежая');
     assert.deepEqual([a.base, a.gem, a.fusion, a.active, a.designs], ['blue', 'blue', null, true, { blue: 'have', pearl: 'have', violet: 'have', gold: 'need', black: 'have' }]); assert.equal((await g.get('/api/me')).card.id, a.id);
-    assert.deepEqual(await x.get(`/api/card/${a.id}`), { code: 200, id: a.id, nick: '', base: 'blue', gem: 'blue', fused: false, since: w.clock.t, active: true }); for (const id of ['1', '99999999', 'invite', "1'--"]) assert.equal((await x.get(`/api/card/${id}`)).code, 404);
+    assert.deepEqual(await x.get(`/api/card/${a.id}`), { code: 200, id: a.id, nick: '', face: '', base: 'blue', gem: 'blue', fused: false, since: w.clock.t, active: true }); for (const id of ['1', '99999999', 'invite', "1'--"]) assert.equal((await x.get(`/api/card/${id}`)).code, 404);
     w.share.set(raw, 0.09); assert.equal((await x.get(`/api/card/${a.id}`)).active, true, 'память 10 минут'); w.clock.t += 601; assert.equal((await x.get(`/api/card/${a.id}`)).active, false); w.clock.t += 601; w.share.set(raw, 'сбой'); assert.equal((await x.get(`/api/card/${a.id}`)).active, false, 'сеть молчит — последнее известное');
   } finally { await w.stop(); }
 });
@@ -52,7 +52,7 @@ test('слияние: фон пригласившего и камень прин
   try {
     const ra = await w.connect(a, 1, 1.5), rb = await w.connect(b, 2, 0.6), rc = await w.connect(c, 3, 0.6); assert.equal((await a.post('/api/card/invite')).error, 'card'); const ca = await a.post('/api/card'), cb = await b.post('/api/card'), cc = await c.post('/api/card'); await a.post('/api/card/look', { base: 'gold' });
     const old = await a.post('/api/card/invite'), i = await a.post('/api/card/invite'), at = (x, k = i) => x.get(`/api/card/invite/${k.code}`), join = (x, k = i) => x.post(`/api/card/invite/${k.code}`);
-    assert.equal(i.url, `https://mtonga.tonkit.io/card?m=${i.code}`); assert.match(i.code, /^[\w-]{32}$/); assert.ok(!JSON.stringify(w.store.all('SELECT * FROM invites')).includes(i.code), 'в базе только хеш'); assert.equal((await join(b, old)).error, 'late', 'новое гасит старое'); assert.equal((await z.get('/api/card/invite/nope')).code, 410);
+    assert.equal(i.url, `https://mtonga.tonclub.club/card?m=${i.code}`); assert.match(i.code, /^[\w-]{32}$/); assert.ok(!JSON.stringify(w.store.all('SELECT * FROM invites')).includes(i.code), 'в базе только хеш'); assert.equal((await join(b, old)).error, 'late', 'новое гасит старое'); assert.equal((await z.get('/api/card/invite/nope')).code, 410);
     const p = await at(b); assert.deepEqual([p.from.id, p.look, p.mine], [ca.id, { base: 'gold', gem: 'blue' }, false]); assert.ok(!JSON.stringify(p).includes(ra.slice(2))); assert.equal((await at(z)).look.gem, null); assert.equal((await at(a)).mine, true);
     assert.equal((await join(z)).error, 'wallet'); assert.equal((await join(a)).error, 'self');
     w.share.set(rb, 0.09); assert.equal((await join(b)).error, 'share'); w.share.set(rb, 0.1); w.share.set(ra, 0.09); const gone = await join(b); assert.equal(gone.error, 'partner'); assert.match(gone.ru, /меньше 1\s000\s000 MTONGA/); w.share.set(ra, 'сбой'); assert.equal((await join(b)).error, 'net'); w.share.set(ra, 1.5);
@@ -78,5 +78,47 @@ test('слияние отдаёт только свой цвет: золото �
     assert.deepEqual(look(await join(n, g)), ['blue', 'gold']); await g.post('/api/card/look', { base: 'gold' });
     assert.deepEqual(look(await join(g, n)), ['gold', 'blue'], 'полученный камень назад не отдаёт'); assert.equal((await n.post('/api/card/look', { base: 'gold' })).error, 'gold'); assert.deepEqual(look(await join(n, k)), ['blue', 'blue'], 'и третьему тоже');
     const h = w.guest(); await w.connect(h, 4, 1.2); await h.post('/api/card'); await h.post('/api/card/look', { base: 'gold' }); await g.post('/api/card/look', { base: 'gold' }); assert.deepEqual(look(await join(h, g)), ['gold', 'gold']); w.share.set(rg, 0.1); assert.deepEqual(look(await g.get('/api/card')), ['blue', 'blue']); assert.equal((await g.post('/api/card/look', { base: 'blue' })).base, 'blue'); assert.equal((await g.post('/api/card/look', { base: 'gold' })).error, 'gold');
+  } finally { await w.stop(); }
+});
+
+const JPG = (n) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(400, n), Buffer.from([0xff, 0xd9])]);
+test('аватарка: ставится нажатием из своего Telegram, видна и по номеру карты, ключ бота нигде не всплывает', async () => {
+  const w = await up(), g = w.guest(), x = w.guest(), face = (b) => g.post('/api/card/face', b), raw = async (u) => { const r = await fetch(`http://127.0.0.1:${w.app.server.address().port}${u}`); return [r.status, r.headers.get('content-type'), Buffer.from(await r.arrayBuffer())]; };
+  try {
+    assert.equal((await face()).error, 'wallet'); const wallet = await w.connect(g, 1, 0.6); assert.equal((await face()).error, 'card'); const c = await g.post('/api/card'); assert.equal(c.face, ''); assert.equal((await face()).error, 'tg', 'без Telegram нельзя');
+    await w.login(g, 50); assert.equal((await g.get('/api/me')).card.face, '', 'сама не встаёт'); assert.equal((await face()).error, 'noface'); w.tg.faces.set(50, { id: 'a', jpg: JPG(1) }); w.tg.faces.set(51, { id: 'z', jpg: JPG(9) });
+    const a = await face({ tg_id: 51, id: '1' }); assert.match(a.face, /^\/api\/face\/[0-9a-f]{32}$/); assert.deepEqual(await raw(a.face), [200, 'image/jpeg', JPG(1)], 'чужое фото телом запроса не подставить'); assert.equal(w.tg.seen.filter((m) => m[0] === 'getUserProfilePhotos').at(-1)[1].user_id, 50); assert.match(w.tg.seen.filter((m) => m[0] === 'getFile').at(-1)[1].file_id, /:320$/);
+    assert.equal((await g.get('/api/me')).card.face, a.face); const seen = await x.get(`/api/card/${c.id}`); assert.equal(seen.face, a.face); assert.ok(!JSON.stringify(seen).includes('50') || !/tg|user/.test(Object.keys(seen).join()), 'кто это в Telegram, не говорим'); for (const k of ['face_tg', 'face_id', 'units', 'wallet']) assert.ok(!(k in seen) && !(k in a), k);
+    assert.equal((await face()).face, a.face, 'то же фото второй раз не качаем заново в новый файл'); w.tg.faces.set(50, { id: 'b', jpg: JPG(2) }); const b = await face(); assert.notEqual(b.face, a.face); await till(async () => true); assert.equal((await raw(b.face))[2][5], 2); await new Promise((ok) => setTimeout(ok, 30)); assert.equal((await raw(a.face))[0], 404, 'прежний файл убран');
+    w.tg.faces.set(50, 'сбой'); assert.equal((await face()).error, 'tg'); assert.equal((await g.get('/api/card')).face, b.face, 'сбой фото не снимает'); w.tg.faces.set(50, { id: 'c', jpg: Buffer.from('<svg onload=alert(1)>'.repeat(9)) }); assert.equal((await face()).error, 'tg', 'не JPEG');
+    const shot = async () => (await raw(`/api/pic/card/${c.id}.png`))[2]; const p1 = await shot(); w.tg.faces.set(50, { id: 'd', jpg: require('node:fs').readFileSync(require('node:path').join(__dirname, 'face.jpg')) }); await face(); const p2 = await shot(); assert.ok(p1.subarray(1, 4).toString() === 'PNG' && p2.subarray(1, 4).toString() === 'PNG' && !p1.equals(p2), 'на картинке для бота фото тоже есть, а битый файл её не ломает');
+    w.share.set(wallet, 0.01); w.clock.t += 601; assert.equal((await face()).error, 'share'); const off = await face({ off: true }); assert.equal(off.face, ''); assert.equal((await x.get(`/api/card/${c.id}`)).face, '');
+    for (const k of ['..%2f..%2fmtonga.db', 'x', 'A'.repeat(32), '0'.repeat(32)]) assert.equal((await raw(`/api/face/${k}`))[0], 404, k); assert.ok(!w.logs.join(' ').includes(TOKEN), 'ключа в журнале нет');
+  } finally { await w.stop(); }
+});
+
+test('аватарка: раз в сутки сверяется с Telegram, убранное фото снимается, сбой ничего не меняет', async () => {
+  const w = await up(), g = w.guest(), at = async () => (await g.get('/api/me')).card.face, rest = () => new Promise((ok) => setTimeout(ok, 120));
+  try {
+    await w.connect(g, 1, 0.6); await g.post('/api/card'); await w.login(g, 50); w.tg.faces.set(50, { id: 'a', jpg: JPG(1) }); const a = (await g.post('/api/card/face')).face, asks = () => w.tg.seen.filter((m) => m[0] === 'getUserProfilePhotos').length, n = asks();
+    w.tg.faces.set(50, { id: 'b', jpg: JPG(2) }); await at(); await rest(); assert.equal(asks(), n, 'сутки не прошли'); w.clock.t += 86401; await at(); await rest(); const b = await at(); assert.notEqual(b, a); assert.equal(asks(), n + 1);
+    w.tg.faces.set(50, 'сбой'); w.clock.t += 86401; await at(); await new Promise((ok) => setTimeout(ok, 1400)); assert.equal(await at(), b); w.tg.faces.delete(50); await at(); await rest(); assert.equal(await at(), b, 'повтор не чаще раза в час'); w.clock.t += 3601; await at(); await rest(); assert.equal(await at(), '');
+  } finally { await w.stop(); }
+});
+
+test('аватарка: из Mini App ставится тем, кто его открыл', async () => {
+  const w = await up(), g = w.guest();
+  try { w.tg.faces.set(77, { id: 'm', jpg: JPG(7) }); assert.equal((await g.post('/api/tg/webapp', { init: init({ id: 77, first_name: 'Мини' }, w.clock.t) })).tg.id, 77); await w.connect(g, 1, 0.6); const c = await g.post('/api/card'); assert.equal(c.face, ''); assert.match((await g.post('/api/card/face')).face, /^\/api\/face\//); } finally { await w.stop(); }
+});
+
+test('аватарка: последнее нажатие главнее, отозванный ключ и чужой просмотр', async () => {
+  const w = await up(), g = w.guest(), x = w.guest(), at = async (c) => (await x.get(`/api/card/${c.id}`)).face, rest = (ms = 120) => new Promise((ok) => setTimeout(ok, ms));
+  try {
+    await w.connect(g, 1, 0.6); const c = await g.post('/api/card'); await w.login(g, 50); w.tg.faces.set(50, { id: 'a', jpg: JPG(1) }); const a = (await g.post('/api/card/face')).face;
+    w.clock.t += 86401; w.tg.faces.set(50, { id: 'b', jpg: JPG(2), wait: 150 }); await g.get('/api/me'); assert.equal((await g.post('/api/card/face', { off: true })).face, ''); await rest(300); assert.equal(await at(c), '', 'убранное сверкой не вернулось');
+    const slow = g.post('/api/card/face'); await rest(40); await g.post('/api/card/face', { off: true }); await slow; assert.equal(await at(c), '', 'и поздним нажатием тоже');
+    w.tg.faces.set(50, { id: 'c', jpg: JPG(3) }); const b = (await g.post('/api/card/face')).face; assert.notEqual(b, a); w.tg.faces.set(50, 'ключ'); assert.equal((await g.post('/api/card/face')).error, 'tg'); w.clock.t += 86401; await at(c); await rest(); assert.equal(await at(c), b, 'ключ отозван — фото остаётся');
+    w.tg.faces.delete(50); w.clock.t += 3601; await at(c); await rest(); assert.equal(await at(c), '', 'фото закрыли в Telegram — снимется, даже если хозяин не заходит');
+    w.tg.faces.set(50, { id: 'd', jpg: JPG(4) }); await g.post('/api/card/face'); w.share.set((w.store.one('SELECT wallet FROM cards')).wallet, 'молчит'); const t = Date.now(), off = await g.post('/api/card/face', { off: true }); assert.equal(off.face, ''); assert.ok(Date.now() - t < 5000, 'сеть TON молчит — убрать всё равно можно');
   } finally { await w.stop(); }
 });

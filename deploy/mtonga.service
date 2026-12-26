@@ -1,5 +1,5 @@
 [Unit]
-Description=MTONGA: заказы, кошельки, карты и админка (mtonga.tonkit.io)
+Description=MTONGA: заказы, кошельки, карты и админка (mtonga.tonclub.club)
 After=network-online.target
 Wants=network-online.target
 
@@ -10,7 +10,7 @@ Group=mtonga
 WorkingDirectory=/opt/mtonga/server
 LoadCredential=bot:/etc/mtonga/bot.token
 Environment=MT_BOT_TOKEN_FILE=%d/bot
-Environment=NODE_ENV=production MT_PORT=8150 MT_DATA=/var/lib/mtonga MT_URL=https://mtonga.tonkit.io
+Environment=NODE_ENV=production MT_PORT=8150 MT_DATA=/var/lib/mtonga MT_URL=https://mtonga.tonclub.club
 EnvironmentFile=/etc/mtonga/env
 Environment=MT_BOT_HOOK=1
 ExecStart=/usr/bin/env node --disable-warning=ExperimentalWarning server.js

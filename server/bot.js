@@ -4,6 +4,7 @@ const Menu = require('./menu.js');
 const LIVE = 300, ACK = 12 * 3600;
 const LETTERS = { mine: [6, 600], one: [3, 600], all: [12, 600] }, SHUT = 3600;
 const KEEP = 2 * 86400;
+const PHOTO = 1024 * 1024;
 const HOUR = 60, LOUD = 10;
 const T = {
   ru: {
@@ -35,13 +36,22 @@ function create(ctx) {
   const nap = (sec) => new Promise((ok) => { const end = () => { clearTimeout(t); ctl.signal.removeEventListener('abort', end); ok(); }, t = setTimeout(end, sec * 1000); ctl.signal.addEventListener('abort', end); });
 
   const UNSENT = new Set(['ETIMEDOUT', 'ECONNREFUSED', 'ENETUNREACH', 'EHOSTUNREACH', 'EAI_AGAIN', 'ENOTFOUND', 'UND_ERR_CONNECT_TIMEOUT']);
-  async function call(method, body, token = cf.botToken, tries = 0) {
-    let r; try { r = await fetch(`${cf.tgApi}/bot${token}/${method}`, { method: 'POST', body: JSON.stringify(body || {}), headers: { 'content-type': 'application/json' }, signal: AbortSignal.any([ctl.signal, AbortSignal.timeout(method === 'getUpdates' ? 65_000 : 15_000)]) }); }
-    catch (e) { const c = e.cause && e.cause.code; if (!on || method === 'getUpdates' || tries > 1 || !c || (!UNSENT.has(c) && !/^(edit|answer|get|set|delete)/.test(method))) throw e; await nap(0.3 * (tries + 1)); if (!on) throw e; return call(method, body, token, tries + 1); }
+  async function call(method, body, token = cf.botToken, tries = 0, end = null) {
+    let r; try { r = await fetch(`${cf.tgApi}/bot${token}/${method}`, { method: 'POST', body: JSON.stringify(body || {}), headers: { 'content-type': 'application/json' }, signal: AbortSignal.any([ctl.signal, AbortSignal.timeout(method === 'getUpdates' ? 65_000 : 15_000), ...(end ? [end] : [])]) }); }
+    catch (e) { const c = e.cause && e.cause.code; if (!on || method === 'getUpdates' || tries > 1 || !c || (!UNSENT.has(c) && !/^(edit|answer|get|set|delete)/.test(method))) throw e; await nap(0.3 * (tries + 1)); if (!on) throw e; return call(method, body, token, tries + 1, end); }
     const j = await r.json(); if (j.ok) return j.result;
     throw Object.assign(new Error(`${method}: ${j.description}`), { code: j.error_code, after: j.parameters && j.parameters.retry_after });
   }
   const need = () => { if (!name) throw new Oops(503, 'bot', 'Бот ещё не подключён.', 'The bot is not connected yet.'); return name; };
+  async function photo(tg) {
+    const end = AbortSignal.timeout(18_000); let l; try { l = await call('getUserProfilePhotos', { user_id: tg, limit: 1 }, undefined, 0, end); } catch (e) { if (e.code === 400) return null; throw e; }
+    const s = ((l && l.photos && l.photos[0]) || []).slice().sort((a, b) => a.width - b.width), p = s.find((x) => x.width >= 300) || s.at(-1); if (!p) return null;
+    const { file_path: f } = await call('getFile', { file_id: p.file_id }, undefined, 0, end), bad = (c) => Object.assign(new Error('фото не скачалось'), { code: c }); if (!/^[\w-]+(\/[\w-]+)*(\.\w+)?$/.test(f || '')) throw bad('путь');
+    for (let i = 0; ; i++) {
+      let jpg = null, c = 'сеть'; try { const r = await fetch(`${cf.tgApi}/file/bot${cf.botToken}/${f}`, { redirect: 'error', signal: AbortSignal.any([ctl.signal, end, AbortSignal.timeout(8000)]) }); c = r.status; if (r.ok && !(Number(r.headers.get('content-length')) > PHOTO)) jpg = Buffer.from(await r.arrayBuffer()); } catch (_) { }
+      if (jpg && jpg.length <= PHOTO && jpg.length > 100 && jpg[0] === 0xff && jpg[1] === 0xd8 && jpg[2] === 0xff) return { id: String(p.file_unique_id), jpg }; if (i > 1 || !on || end.aborted) throw bad(c); await nap(0.3 * (i + 1));
+    }
+  }
   const keys = (b) => (!b ? undefined : b.inline_keyboard ? b : { inline_keyboard: (Array.isArray(b[0]) ? b : [b].flat().map((x) => [x])).map((r) => r.map(({ app, ...x }) => (app ? { ...x, web_app: { url: cf.url + app } } : x.url && x.url.startsWith('/') ? { ...x, url: cf.url + x.url } : x))) });
   const menu = Menu.create(ctx, { call: (m, b) => call(m, b), lang: (from) => (words(from) === T.ru ? 'ru' : 'en'), esc });
 
@@ -219,7 +229,7 @@ function create(ctx) {
   async function hush(b) { for (let bad = 0; on && !(b ? b.name : name); bad++) { try { const n = (await call('getMe', {}, b ? b.token : undefined)).username; if (b) { b.name = n; log(`бот админов @${n} на связи`); } else { name = n; log(`бот @${n}: тихий режим, обновления читает другой сервер`); } } catch (e) { if (!on) return; if (!bad) log(`бот: ${e.code || e.name || 'сбой'}`); await nap(Math.min(60, 2 ** Math.min(bad, 6))); } } }
   let run = null, timer = null;
   return {
-    routes: { 'POST /api/tg/answer': answer, 'POST /api/tg/hook': hook, ...menu.routes }, get name() { return name; }, get open() { return !!name && !quiet; }, need, tell, mail, flush, deaf, tellAdmins, esc, place, login, entered, confirm, confirmed,
+    routes: { 'POST /api/tg/answer': answer, 'POST /api/tg/hook': hook, ...menu.routes }, get name() { return name; }, get open() { return !!name && !quiet; }, need, tell, photo, mail, flush, deaf, tellAdmins, esc, place, login, entered, confirm, confirmed,
     start() { if (!cf.botToken) return; run = Promise.all([quiet ? hush() : cf.botHook ? hooked() : loop(), boss && hush(boss)]); timer = setInterval(flush, 30_000); timer.unref(); }, async stop() { on = false; clearInterval(timer); ctl.abort(); await run; await going; await menu.stop(); },
   };
 }

@@ -12,7 +12,7 @@ function create(ctx) {
   chain.supply = async () => SUPPLY; chain.start = () => {}; chain.seen = () => now(); chain.blind = () => false; rates.rub = async () => ({ rub: RATE, at: now() }); rates.start = () => {};
   if (bot && !cf.botToken) {
     const ask = (hash, kind, session, tg, data, until) => { const num = crypto.randomInt(10, 100); store.run('INSERT INTO confirms (hash, kind, session, tg_id, data, num, state, until, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', hash, kind, session, tg, JSON.stringify(data), num, 'asked', until, now()); setTimeout(() => { try { store.run("UPDATE confirms SET state = 'ok' WHERE hash = ? AND state = 'asked'", hash); } catch (_) { } }, WAIT).unref(); return num; };
-    Object.defineProperty(bot, 'name', { value: 'proba' }); Object.defineProperty(bot, 'open', { value: true }); bot.need = () => 'proba'; bot.tell = async () => true;
+    Object.defineProperty(bot, 'name', { value: 'proba' }); Object.defineProperty(bot, 'open', { value: true }); bot.need = () => 'proba'; bot.photo = async (tg) => { const f = require('node:path').join(__dirname, 'test', 'face.jpg'); return require('node:fs').existsSync(f) ? { id: `f${tg}`, jpg: require('node:fs').readFileSync(f) } : null; }; bot.tell = async () => true;
     bot.login = (session) => { const code = auth.newToken(), until = now() + 300; return { code, num: ask(auth.tokenHash(code).slice(0, 32), 'login', session, cf.admins[0] || 1, { name: 'Проба', user: 'proba', strong: true }, until), url: `${cf.url}/#bot`, until }; };
     bot.confirm = async (s, kind, data) => { const hash = crypto.randomBytes(16).toString('hex'), until = now() + 300; return { num: ask(hash, kind, s.id, s.tg_id, data, until), until, hash }; };
   }

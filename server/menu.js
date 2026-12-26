@@ -45,7 +45,7 @@ function create(ctx, { call, lang, esc }) {
   const back = (T, to = 'home') => ({ text: T.t('Назад', 'Back'), icon: 'back', callback_data: `m:${to}` }), quiet = async (fn) => { try { return await fn(); } catch (_) { return null; } };
   const soon = (fn, ms) => { let h; return Promise.race([quiet(fn), new Promise((ok) => { h = setTimeout(ok, ms, null); })]).finally(() => clearTimeout(h)); };
   const nameOf = (T, c) => (c.fusion || c.base !== c.gem ? TWO[[c.base, c.gem].sort().join('-')] : DESIGN[c.base][T.ru ? 0 : 1]);
-  const cardPic = (c) => `${cf.url}/api/pic/card/${c.id}.png?v=${V}-${c.base}-${c.gem}-${encodeURIComponent(c.nick || '')}`;
+  const cardPic = (c) => `${cf.url}/api/pic/card/${c.id}.png?v=${V}-${c.base}-${c.gem}-${encodeURIComponent(c.nick || '')}${c.face ? `-${c.face.slice(-8)}` : ''}`;
 
   const mine = (id) => { const w = walletOf(id); return store.all("SELECT * FROM orders WHERE (tg_id = ?1 OR (?2 IS NOT NULL AND (wallet = ?2 OR payer = ?2))) AND (state NOT IN ('expired', 'cancelled') OR updated_at > ?3) ORDER BY id DESC LIMIT 8", id, w, now() - DAY); };
   const goods = (T, o) => { if (o.kind === 'design') return T.t(`фон карты, ${DESIGN[o.design][0].toLowerCase()}`, `card background, ${DESIGN[o.design][1].toLowerCase()}`); const n = o.qty, m = n % 10, h = n % 100, w = m === 1 && h !== 11 ? ['синяя кепка', 'чёрная кепка'] : m > 1 && m < 5 && (h < 10 || h > 20) ? ['синие кепки', 'чёрные кепки'] : ['синих кепок', 'чёрных кепок']; return T.t(`${n} ${w[o.color === 'black' ? 1 : 0]}`, `${n} ${o.color} cap${n > 1 ? 's' : ''}`); };
@@ -183,7 +183,7 @@ function create(ctx, { call, lang, esc }) {
   const give = (q, b, age) => { q.res.writeHead(200, { 'content-type': 'image/png', 'content-length': b.length, 'cache-control': `public, max-age=${age}` }); q.res.end(b); };
   async function cardShot(q) {
     const id = /^(\d{8})\.png$/.exec(q.params.file), c = id && await ctx.cards.routes['GET /api/card/:id']({ params: { id: id[1] } }); if (!c) throw new Oops(404, 'none', 'Такой карты нет.', 'No such card.');
-    give(q, await image(`card:${c.id}:${c.base}:${c.gem}:${c.nick}`, DAY, () => Pic.card({ id: c.id, nick: c.nick, base: c.base, gem: c.gem })), 60);
+    give(q, await image(`card:${c.id}:${c.base}:${c.gem}:${c.nick}:${c.face}`, DAY, () => Pic.card({ id: c.id, nick: c.nick, base: c.base, gem: c.gem, face: ctx.faces.path(c.face) })), 60);
   }
   async function priceShot(q) {
     const g = /^(day|week)-(ru|en)\.png$/.exec(q.params.file), T = g && tools(g[2]); if (!g) throw new Oops(404, 'none', 'Такой картинки нет.', 'No such image.'); await candles(); const l = points(g[1]), m = await ctx.rates.market(); if (!l) throw new Oops(503, 'market', 'График обновляется.', 'The chart is updating.');

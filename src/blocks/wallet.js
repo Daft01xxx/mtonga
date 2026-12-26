@@ -94,8 +94,8 @@
       throw oops('unsure', 'Кошелёк не подтвердил отправку. Если перевод уже ушёл, сайт увидит его сам.', 'The wallet did not confirm sending. If the transfer has gone out, the site will find it.'); }
   };
 
-  const box = $('#wl'), pane = $('#wl-box'); let from = null, closed = null;
-  const show = (v, back) => { $$('.wl-v', box).forEach((e) => { e.hidden = e.dataset.v !== v; }); box.dataset.v = v; box.setAttribute('aria-labelledby', { wallet: 'wl-h', again: 'wl-eh', tg: 'wl-gh' }[v]); if (closed) { const f = closed; closed = null; f(); } closed = back || null; if (box.open && !box.classList.contains('out')) return; if (box.open) box.close(); from = document.activeElement; box.classList.remove('out'); box.style.transform = ''; box.classList.toggle('rich', v === 'wallet' && peek()); box.showModal(); pane.scrollTop = 0; box.focus({ preventScroll: true }); };
+  const box = $('#wl'), pane = $('#wl-box'); let from = null, closed = null, born = 0;
+  const show = (v, back) => { $$('.wl-v', box).forEach((e) => { e.hidden = e.dataset.v !== v; }); box.dataset.v = v; box.setAttribute('aria-labelledby', { wallet: 'wl-h', again: 'wl-eh', tg: 'wl-gh' }[v]); if (closed) { const f = closed; closed = null; f(); } closed = back || null; if (box.open && !box.classList.contains('out')) return; if (box.open) box.close(); from = document.activeElement; box.classList.remove('out'); box.style.transform = ''; box.classList.toggle('rich', v === 'wallet' && peek()); box.showModal(); born = performance.now(); pane.scrollTop = 0; box.focus({ preventScroll: true }); };
   const gone = () => { box.classList.remove('out'); box.style.transform = box.style.transition = box.style.animation = ''; if (closed) { const f = closed; closed = null; f(); } if (from && from.isConnected && from.matches(':focus-visible')) from.focus({ preventScroll: true }); };
   box.addEventListener('close', gone);
   const shut = () => { if (!box.open || box.classList.contains('out')) return; if (calm) return box.close(); box.classList.add('out'); box.style.transition = box.style.transform = ''; setTimeout(() => { if (box.classList.contains('out')) box.close(); }, 300); };
@@ -103,7 +103,7 @@
   const past = (e) => { const r = box.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
   let g = null, out = false;
   box.addEventListener('pointerdown', (e) => { out = e.target === box && past(e); if (e.pointerType === 'mouse' || innerWidth > 820 || pane.scrollTop > 0) return; g = { id: e.pointerId, y: e.clientY, last: e.clientY, t: e.timeStamp, v: 0, on: false }; });
-  box.addEventListener('click', (e) => { if (e.target === box && out && past(e)) shut(); });
+  box.addEventListener('click', (e) => { if (e.target === box && out && past(e) && performance.now() - born > 500) shut(); });
   box.addEventListener('pointermove', (e) => { if (!g || e.pointerId !== g.id) return; if (!g.on) { if (Math.abs(e.clientY - g.y) < 8) return; g.on = true; g.y = g.last = e.clientY; try { box.setPointerCapture(g.id); } catch (_) { } box.style.transition = box.style.animation = 'none'; return; } const dt = Math.max(1, e.timeStamp - g.t); g.v += ((e.clientY - g.last) / dt - g.v) * .5; g.last = e.clientY; g.t = e.timeStamp; const k = e.clientY - g.y; box.style.transform = `translateY(${k > 0 ? k : k * .15}px)`; });
   const lift = (e) => { if (!g || e.pointerId !== g.id) return; const q = g; g = null; if (!q.on) return; const d = q.last - q.y; box.style.transition = ''; if (d > 110 || q.v > .55) { void box.offsetHeight; shut(); } else box.style.transform = ''; };
   box.addEventListener('pointerup', lift); box.addEventListener('pointercancel', lift);

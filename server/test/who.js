@@ -2,13 +2,16 @@
 const http = require('node:http'), crypto = require('node:crypto');
 const { beginCell, storeStateInit } = require('@ton/core'), { keyPairFromSeed, sign } = require('@ton/crypto'), { WalletContractV5R1 } = require('@ton/ton');
 const S = require('../server'), A = require('../auth');
-const TOKEN = '1:СЕКРЕТ', URL_ = 'https://mtonga.tonkit.io', SUPPLY = 1_000_000_000n * require('../chain').UNIT;
+const TOKEN = '1:СЕКРЕТ', URL_ = 'https://mtonga.tonclub.club', SUPPLY = 1_000_000_000n * require('../chain').UNIT;
 
 async function telegram() {
-  const seen = [], queue = [], bad = new Map(); let hookAt = '', id = 0, wake = () => {};
+  const seen = [], queue = [], bad = new Map(), faces = new Map(); let hookAt = '', id = 0, wake = () => {};
   const srv = http.createServer((q, s) => { const c = []; q.on('data', (x) => c.push(x)); q.on('end', async () => {
     const m = q.url.split('/').pop(), b = JSON.parse(Buffer.concat(c).toString() || '{}'), out = (o) => { if (!s.destroyed) s.end(JSON.stringify(o)); };
     if (m === 'getUpdates') { if (!queue.length) await new Promise((ok) => { wake = ok; setTimeout(ok, 500).unref(); }); return out({ ok: true, result: queue.splice(0) }); }
+    if (m === 'getUserProfilePhotos') { seen.push([m, b, q.headers]); const f = faces.get(b.user_id); if (f === 'сбой') return s.destroy(); if (f === 'ключ') return out({ ok: false, error_code: 401, description: 'Unauthorized' }); if (f && f.wait) await new Promise((ok) => setTimeout(ok, f.wait)); return out({ ok: true, result: { total_count: f ? 1 : 0, photos: f ? [[160, 320, 640].map((w) => ({ file_id: `${b.user_id}:${w}`, file_unique_id: `${f.id}-${w}`, width: w, height: w }))] : [] } }); }
+    if (m === 'getFile') { seen.push([m, b, q.headers]); return out({ ok: true, result: { file_path: `photos/file_${b.file_id.replace(':', '_')}.jpg` } }); }
+    if (q.url.startsWith('/file/')) { seen.push(['file', q.url, q.headers]); const f = faces.get(Number(/file_(\d+)_/.exec(q.url)[1])); return s.end(f.jpg); }
     if (m === 'setWebhook') hookAt = b.url; seen.push([m, b, q.headers]); const e = /^send(Rich)?Message$/.test(m) && (bad.get(b.chat_id) || []).shift(); if (e) return out({ ok: false, ...e });
     out({ ok: true, result: m === 'getWebhookInfo' ? { url: hookAt } : m === 'getChatMenuButton' ? { type: 'web_app', web_app: { url: 'https://старый' } } : m === 'getMe' ? { id: 1, is_bot: true, username: 'mtonga_test_bot' } : { message_id: seen.length } });
   }); });
@@ -16,7 +19,7 @@ async function telegram() {
   const push = (u) => { queue.push({ update_id: ++id, ...u }); wake(); };
   const man = (n, l = 'ru', o = {}) => ({ id: n, is_bot: false, first_name: `Человек ${n}`, username: `user${n}`, language_code: l, ...o });
   return {
-    api: `http://127.0.0.1:${srv.address().port}`, seen, bad, push, man,
+    api: `http://127.0.0.1:${srv.address().port}`, seen, bad, faces, push, man,
     to: (n) => seen.filter(([m, b]) => /^send(Rich)?Message$/.test(m) && b.chat_id === n).map((x) => x[1]), edits: () => seen.filter((x) => x[0] === 'editMessageText').map((x) => x[1]),
     say: (n, text, o = {}, from = {}) => push({ message: { message_id: 1, chat: { id: n, type: 'private' }, from: man(n, from.language_code, from), text, ...o } }),
     press: (n, data) => push({ callback_query: { id: 'c', from: man(n), data, message: { message_id: 7, chat: { id: n, type: 'private' } } } }),
@@ -43,7 +46,7 @@ async function up({ bot = true, admins = [1], over = {}, hush = false, hook = fa
   return { app, tg, clock, logs, share, asked, net, guest, link, login, connect, store: app.ctx.store, stop: async () => { await app.stop(); if (tg) tg.stop(); } };
 }
 
-function proof({ seed = 1, domain = 'mtonga.tonkit.io', ts, payload, key, addr, network = '-239' }) {
+function proof({ seed = 1, domain = 'mtonga.tonclub.club', ts, payload, key, addr, network = '-239' }) {
   const kp = keyPairFromSeed(Buffer.alloc(32, seed)), w = WalletContractV5R1.create({ workchain: 0, publicKey: kp.publicKey }), address = addr || w.address, h = A.proofHash({ address, domain, timestamp: ts, payload });
   return { raw: w.address.toRawString(), body: { address: address.toRawString(), network, public_key: kp.publicKey.toString('hex'), stateInit: beginCell().store(storeStateInit(w.init)).endCell().toBoc().toString('base64'), proof: { timestamp: ts, domain: { lengthBytes: Buffer.byteLength(domain), value: domain }, payload, signature: sign(h, (key ? keyPairFromSeed(Buffer.alloc(32, key)) : kp).secretKey).toString('base64') } } };
 }

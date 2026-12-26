@@ -10,7 +10,7 @@ const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), smooth = (a, b, x) => { co
 const inout = (t) => (t < .5 ? 4 * t * t * t : 1 - (2 - 2 * t) ** 3 / 2), spring = (x = 0) => ({ x, v: 0, to: x });
 const tick = (s, k, c, dt) => { s.v += ((s.to - s.x) * k - s.v * c) * dt; s.x += s.v * dt; }, still = (s, e = .0006) => { if (abs(s.to - s.x) < e && abs(s.v) < e * 8) { s.x = s.to; s.v = 0; return true; } return false; };
 const ax = new Matrix4(), pose = (m, x, y, z, rx, ry, rz, k = 1) => { m.makeRotationX(rx).multiply(ax.makeRotationY(ry)).multiply(ax.makeRotationZ(rz)); if (k !== 1) m.multiply(ax.makeScale(k, k, k)); return m.setPosition(x, y, z); };
-const own = (c) => (c && c.id !== undefined ? { id: String(c.id), nick: c.nick || '' } : {});
+const own = (c) => (c && c.id !== undefined ? { id: String(c.id), nick: c.nick || '', sum: c.sum || '', face: c.face || '' } : {});
 const card = (c) => { if (typeof c !== 'string') return { base: c.base, gem: c.gem || null, ...own(c) }; const [base, gem] = c.split('-'); return { base, gem: gem || null }; };
 const LONG = 1.66, HIT = .74, HOT = { gold: [1, .72, .26], blue: [.42, .72, 1], violet: [.78, .56, 1], pearl: [.82, .92, 1], black: [.66, .80, 1] }, AURA = [.88, .94, 1];
 
@@ -19,7 +19,7 @@ export function mount(el, o = {}) {
   const emit = (n, d) => { for (const f of subs[n] || []) f(d); }, on = (n, f) => { (subs[n] = subs[n] || []).push(f); if (past[n]) f(past[n][0]); return api; };
   const canvas = document.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true'); canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y pinch-zoom';
   let S = null, dead = false, live = false, seen = true, held = false, raf = 0, last = 0, W = 0, H = 0, mid = null, mouse = null, unit = 1, ratio = (devicePixelRatio || 1) < 1.5 ? 1.5 : min(devicePixelRatio, 2), slow = 0, frames = 0, cost = 0;
-  let cards = (o.cards || NAMES.map((base) => ({ base }))).map(card); const print = { id: o.id || '68429317', nick: o.nick || '' };
+  let cards = (o.cards || NAMES.map((base) => ({ base }))).map(card); const print = { id: o.id || '68429317', nick: o.nick || '', sum: o.sum || '', face: o.face || '' };
   const pos = spring(o.at || 0), tx = spring(), ty = spring(), turn = cards.map(() => spring()); let down = null;
   const N = () => cards.length, mod = (i) => ((round(i) % N()) + N()) % N(), chosen = () => (mode === 'show' ? mod(pos.to) : 0);
   const mats = Array.from({ length: 12 }, () => new Matrix4());
@@ -58,7 +58,7 @@ export function mount(el, o = {}) {
     unit = mode === 'show' ? min(W * .74, H * 1.16, W > 700 ? W * .325 : 1e4) : mode === 'one' ? min(W * .86, H * 1.22) : min(W * .54, H * .92);
     S.size(W, H, ratio, unit, W / 2, H * (mode === 'fuse' ? .46 : .44)); return true;
   };
-  const draw = () => { if (!live || !W) return; const t = performance.now(); S.draw(list()); frames++; cost += performance.now() - t; };
+  const draw = () => { if (!live || !W) return; const t = performance.now(); const more = S.draw(list(), calm); frames++; cost += performance.now() - t; return more; };
   const step = (dt) => {
     let rest = true; const go = (s, k, c, e) => { tick(s, k, c, dt); if (!still(s, e)) rest = false; };
     if (down && down.go) rest = false; else if (mode === 'show') go(pos, 150, 23, .0004);
@@ -69,7 +69,7 @@ export function mount(el, o = {}) {
   const loop = (now) => {
     raf = 0; if (!live || !seen || held || document.hidden) { last = 0; return; }
     const gap = last ? min(.05, (now - last) / 1000) : 1 / 60; last = now; let rest = true; const n = max(1, round(gap * 240)); for (let i = 0; i < n; i++) rest = step(gap / n) && rest;
-    draw();
+    if (draw()) rest = false;
     if (!rest && gap < .05) { slow = slow * .94 + gap * .06; if (slow > .023 && ratio > 1) { ratio = max(1, ratio * .82); slow = .012; size(); draw(); } }
     if (!rest) run(); else { last = 0; hand(); }
   };
@@ -89,7 +89,7 @@ export function mount(el, o = {}) {
   };
   const set = (q) => {
     if (q.cards) { const n = q.cards.map(card); if (mode === 'fuse' && (f.at > 0 || f.dir)) fuse(n[0], n[1]); else { cards = n; while (turn.length < n.length) turn.push(spring()); } }
-    let ink = false; for (const k of ['id', 'nick']) if (k in q && q[k] !== print[k]) { print[k] = String(q[k] || ''); ink = true; } if (ink && live) S.print({ ...print });
+    let ink = false; for (const k of ['id', 'nick', 'sum', 'face']) if (k in q && q[k] !== print[k]) { print[k] = String(q[k] || ''); ink = true; } if (ink && live) S.print({ ...print });
     if ('at' in q) pick(q.at, true); if (live) { draw(); go(); } return api;
   };
 
@@ -117,13 +117,13 @@ export function mount(el, o = {}) {
   el.addEventListener('pointerdown', start); el.addEventListener('pointermove', move); el.addEventListener('pointerup', stop); el.addEventListener('pointercancel', stop); el.addEventListener('pointerleave', leave); el.addEventListener('dragstart', stopDrag);
   const ro = new ResizeObserver(() => { if (live && size()) draw(); }), io = new IntersectionObserver((l) => { seen = l[l.length - 1].isIntersecting; if (seen) { draw(); run(); } else if (f.dir) go(); }), back = () => { if (!document.hidden) run(); else if (f.dir) go(); }; document.addEventListener('visibilitychange', back);
 
-  const shot = (name, px = 900, type = 'image/png', side = 0) => { if (!live) return ''; const w = px, h = round(px * .7), c = card(name), y = SIDE + (side ? PI : 0); S.size(w, h, 1, min(w * .86, h * 1.22), w / 2, h * .44); S.draw([{ m: pose(mats[0], 0, 0, 0, REST, y, 0), card: c, alpha: 1, dim: 1, floor: { x: 0, y: FLOOR, z: 0, yaw: y, lift: 0 } }]); const u = canvas.toDataURL(type, .92); size(); draw(); return u; };
+  const shot = (name, px = 900, type = 'image/png', side = 0) => { if (!live) return ''; const w = px, h = round(px * .7), c = card(name), y = SIDE + (side ? PI : 0); S.size(w, h, 1, min(w * .86, h * 1.22), w / 2, h * .44); S.draw([{ m: pose(mats[0], 0, 0, 0, REST, y, 0), card: c, alpha: 1, dim: 1, floor: { x: 0, y: FLOOR, z: 0, yaw: y, lift: 0 } }], true); const u = canvas.toDataURL(type, .92); size(); draw(); return u; };
   const quit = () => { live = false; cancelAnimationFrame(raf); raf = 0; ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', back); canvas.remove(); if (f.done) { f.done(null); f.done = null; } };
   const fail = (e) => { if (dead) return; dead = true; quit(); if (e) console.info('card3d', e.message || e); wait('fail'); };
-  const api = { set, pick, flip, fuse, split, on, still: shot, pause() { held = true; return api; }, resume() { held = false; draw(); run(); return api; }, destroy() { if (dead) return; dead = true; quit(); for (const [n, h] of [['pointerdown', start], ['pointermove', move], ['pointerup', stop], ['pointercancel', stop], ['pointerleave', leave], ['dragstart', stopDrag]]) el.removeEventListener(n, h); if (S) S.free(); }, info: (at) => (at === undefined ? 0 : (f.at = at, f.dir = 0, f.whole = at >= LONG, draw()), { frames, ms: cost / max(1, frames), ratio, W, H, unit, at: chosen(), whole: f.whole, flipped: faceUp(turn[chosen()]), moving: !!raf }) };
+  const api = { set, pick, flip, fuse, split, on, still: shot, ready: (ms = 6000) => (live ? S.ready(ms) : Promise.resolve()), pause() { held = true; return api; }, resume() { held = false; draw(); run(); return api; }, destroy() { if (dead) return; dead = true; quit(); for (const [n, h] of [['pointerdown', start], ['pointermove', move], ['pointerup', stop], ['pointercancel', stop], ['pointerleave', leave], ['dragstart', stopDrag]]) el.removeEventListener(n, h); if (S) S.free(); }, info: (at) => (at === undefined ? 0 : (f.at = at, f.dir = 0, f.whole = at >= LONG, draw()), { frames, ms: cost / max(1, frames), ratio, W, H, unit, at: chosen(), whole: f.whole, flipped: faceUp(turn[chosen()]), moving: !!raf, face: live ? S.worn() : '' }) };
   canvas.addEventListener('webglcontextlost', () => fail('контекст потерян'));
   (async () => {
-    try { S = scene(canvas); if (!S) throw new Error('нет WebGL 2'); if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; await S.prepare({ ...print }, min(el.clientWidth, 900) * .8 * ratio); if (dead) return; S.print({ ...print }); live = true; size(); draw(); el.append(canvas); ro.observe(el); io.observe(el); wait('ready'); (window.requestIdleCallback || setTimeout)(() => { if (live && mode !== 'fuse') S.warm(); }); } catch (e) { fail(e); }
+    try { S = scene(canvas, () => { if (live) { draw(); run(); } }); if (!S) throw new Error('нет WebGL 2'); if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; await S.prepare({ ...print }, min(el.clientWidth, 900) * .8 * ratio); if (dead) return; S.print({ ...print }); live = true; size(); draw(); el.append(canvas); ro.observe(el); io.observe(el); wait('ready'); (window.requestIdleCallback || setTimeout)(() => { if (live && mode !== 'fuse') S.warm(); }); } catch (e) { fail(e); }
   })();
   return api;
 }

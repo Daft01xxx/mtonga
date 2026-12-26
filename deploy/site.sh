@@ -16,5 +16,5 @@ done
 I=$(cat img/*.webp img/*.svg | md5 -q | cut -c1-8)
 for f in $HTML $JS style.css; do sed -i '' -E "s#(img/[^\"'\`) ]+\.(webp|svg))#\1?i=$I#g" "$T/$f"; done
 COPYFILE_DISABLE=1 tar --no-xattrs -C "$T" --exclude='.DS_Store' -czf - . | ssh "$HOST" "set -e; d=/var/www/apps/mtonga; mkdir -p \$d.new; tar -xzf - -C \$d.new; [ -d \$d ] && mv \$d \$d.was-$V-\$(date +%H%M); mv \$d.new \$d; chmod -R a+rX \$d; du -sh \$d"
-for p in $PAGES; do a=$p; [ $p = index ] && a=""; curl -s -o /dev/null -w "https://mtonga.tonkit.io/$a %{http_code}\n" "https://mtonga.tonkit.io/$a?v=$V"; done
+for p in $PAGES; do a=$p; [ $p = index ] && a=""; curl -s -o /dev/null -w "https://mtonga.tonclub.club/$a %{http_code}\n" "https://mtonga.tonclub.club/$a?v=$V"; done
 echo "версия $V"

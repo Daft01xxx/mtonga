@@ -2,7 +2,7 @@
 require('node:net').setDefaultAutoSelectFamily(false); require('node:dns').setDefaultResultOrder('ipv4first');
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const Store = require('./store.js'), Settings = require('./settings.js'), Auth = require('./auth.js');
-const PARTS = ['chain', 'rates', 'account', 'bot', 'cards', 'shop', 'old', 'feed', 'live', 'admin'];
+const PARTS = ['chain', 'rates', 'account', 'bot', 'faces', 'cards', 'shop', 'old', 'feed', 'live', 'admin'];
 
 class Oops extends Error { constructor(status, code, ru, en, more) { super(code); this.status = status; this.code = code; this.ru = ru; this.en = en || ru; this.more = more; } }
 const LIMIT = { GET: [600, 60], POST: [120, 60] };
@@ -18,7 +18,7 @@ function near(ip) {
 function conf(env = process.env) {
   const secret = (f) => { try { return f ? fs.readFileSync(f, 'utf8').trim() : ''; } catch (_) { return ''; } };
   return {
-    port: Number(env.MT_PORT) || 8150, data: env.MT_DATA || path.join(__dirname, 'data'), url: (env.MT_URL || 'https://mtonga.tonkit.io').replace(/\/$/, ''),
+    port: Number(env.MT_PORT) || 8150, data: env.MT_DATA || path.join(__dirname, 'data'), url: (env.MT_URL || 'https://mtonga.tonclub.club').replace(/\/$/, ''),
     botToken: secret(env.MT_BOT_TOKEN_FILE), botQuiet: env.MT_BOT_QUIET === '1', botHook: env.MT_BOT_HOOK === '1',
     adminToken: secret(env.MT_ADMIN_BOT_TOKEN_FILE), tgApi: env.MT_TG_API || 'https://api.telegram.org',
     admins: String(env.MT_ADMINS || '').split(',').map((x) => Number(x.trim())).filter((x) => Number.isSafeInteger(x) && x > 0), adminsOnly: env.MT_ADMINS_ONLY === '1',

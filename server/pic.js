@@ -42,10 +42,22 @@ function print(im, a, box, color, inv, alpha = 1) {
 }
 
 const cache = new Map(), base = async (k) => { const f = cache.get(k); if (f) { cache.delete(k); cache.set(k, f); return f; } const im = await decode(path.join(DIR, `card-${k}.png`)); cache.set(k, im); if (cache.size > 6) cache.delete(cache.keys().next().value); return im; };
-async function card({ id, nick, base: b, gem }) {
+const FACE = [147.5, 146.5, 82.5, 41.2];
+async function stick(im, file, K, inv) {
+  let f; try { f = require('./jpeg.js').decode(await fs.promises.readFile(file)); } catch (_) { return false; } const [cx, cy, h, r] = FACE, side = Math.min(f.w, f.h), ox = (f.w - side) / 2, oy = (f.h - side) / 2;
+  const at = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([x, y]) => K.at(cx + x, cy + y)), X = at.map((q) => q[0]), Y = at.map((q) => q[1]), c = [0, 0, 0];
+  for (let y = Math.floor(Math.min(...Y)) - 1; y < Math.max(...Y) + 1; y++) for (let x = Math.floor(Math.min(...X)) - 1; x < Math.max(...X) + 1; x++) {
+    let n = 0; c.fill(0); for (const dy of [.125, .375, .625, .875]) for (const dx of [.125, .375, .625, .875]) { const [u, v] = inv(x + dx, y + dy), a = Math.abs(u - cx) - h + r, b = Math.abs(v - cy) - h + r; if (Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) > r) continue;
+      const i = Math.min(f.w - 1, Math.max(0, Math.floor(ox + (u - cx + h) / (2 * h) * side))), j = Math.min(f.h - 1, Math.max(0, Math.floor(oy + (v - cy + h) / (2 * h) * side))), o = (j * f.w + i) * 3; for (let k = 0; k < 3; k++) c[k] += f.d[o + k]; n++; }
+    if (n) dab(im, x, y, c.map((v) => v / n), n / 16);
+  }
+  return true;
+}
+async function card({ id, nick, base: b, gem, face }) {
   const [K, src] = await Promise.all([tools(), base(`${b}-${gem}`)]), im = { ...src, d: Buffer.from(src.d) }, inv = back(K.at), n = String(nick || '').replace(/^@/, '');
   let name = lay(K, { t: n ? `@${n}` : 'MTONGA ID', x: 264, y: 122, size: 30.5, gap: .2 }); if (name.width > 660) name = lay(K, { t: `@${n}`, x: 264, y: 122, size: 30.5 * 660 / name.width, gap: .2 });
-  for (const a of [lay(K, { t: (n || 'M')[0].toUpperCase(), x: 147.5, y: 172, size: 72, mid: true }), name, lay(K, { t: id, x: 261, y: 191, size: 66, w: 700, gap: 2.6 })]) { const p = [[a.x0, a.top], [a.x0 + a.width, a.top], [a.x0 + a.width, a.low], [a.x0, a.low]].map(([x, y]) => K.at(x, y)), X = p.map((q) => q[0]), Y = p.map((q) => q[1]); print(im, a, [Math.min(...X) - 2, Math.min(...Y) - 2, Math.max(...X) + 2, Math.max(...Y) + 2], INK[b], inv, .97); }
+  const whole = !!face && await stick(im, face, K, inv);
+  for (const a of [...(whole ? [] : [lay(K, { t: (n || 'M')[0].toUpperCase(), x: 147.5, y: 172, size: 72, mid: true })]), name, lay(K, { t: id, x: 261, y: 191, size: 66, w: 700, gap: 2.6 })]) { const p = [[a.x0, a.top], [a.x0 + a.width, a.top], [a.x0 + a.width, a.low], [a.x0, a.low]].map(([x, y]) => K.at(x, y)), X = p.map((q) => q[0]), Y = p.map((q) => q[1]); print(im, a, [Math.min(...X) - 2, Math.min(...Y) - 2, Math.max(...X) + 2, Math.max(...Y) + 2], INK[b], inv, .97); }
   return encode(im);
 }
 

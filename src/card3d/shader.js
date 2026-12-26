@@ -1,4 +1,5 @@
 export const SPOT = [.846, .464, .092], AT = `vec2(${SPOT[0]},${SPOT[1]})`;
+export const FACE = [.1475, .1465, .0825];
 export const VERT = `#version 300 es
 layout(location=0) in vec3 a;layout(location=1) in vec3 b;uniform mat4 M,P;out vec3 p,n,w;
 void main(){p=a;n=b;w=(M*vec4(a,1.)).xyz;gl_Position=P*vec4(w,1.);}`;
@@ -6,7 +7,7 @@ void main(){p=a;n=b;w=(M*vec4(a,1.)).xyz;gl_Position=P*vec4(w,1.);}`;
 export const CARD = `#version 300 es
 precision highp float;
 in vec3 p,n,w;out vec4 o;
-uniform mat4 M;uniform vec3 eye;uniform sampler2D ink,grain;uniform int side;
+uniform mat4 M;uniform vec3 eye;uniform sampler2D ink,grain,face;uniform float pic;uniform int side;
 uniform vec3 A[4],B[4],pen,rim,hot;uniform float am[5],bm[5],gm[2];uniform vec4 mat,fx;
 uniform vec4 wave;
 uniform vec2 life;
@@ -50,7 +51,8 @@ void main(){
     t-=h*.40;
     vec3 gr=texture(grain,d*vec2(4.2)).rgb-.5;float line=texture(grain,d*vec2(.55,3.4)+vec2(.3,.1)).g-.5;
     float bare=1.-print;dirt=gr.xz*fx.x*.06*bare*(1.-gold);dirt.y+=line*warm*.05*bare;base*=1.+line*warm*.16*bare;
-    if(side==0){float e=rr(d-vec2(.1475,.1465),vec2(.0825),.0412),m=smoothstep(one,-one,e),b=smoothstep(-.0055-one,-.004,e)*smoothstep(one,-one,e);base=mix(base,mix(base,mix(A[2],B[2],in1),.42),m);t*=1.-m;t-=normalize(d-vec2(.1475,.1465)+1e-5)*b*.38;pol=mix(pol,.8,m);}
+    if(side==0){float e=rr(d-vec2(.1475,.1465),vec2(.0825),.0412),m=smoothstep(one,-one,e),b=smoothstep(-.0055-one,-.004,e)*smoothstep(one,-one,e);base=mix(base,mix(base,mix(A[2],B[2],in1),.42),m);t*=1.-m;t-=normalize(d-vec2(.1475,.1465)+1e-5)*b*.38;pol=mix(pol,.8,m);
+      vec3 fc=texture(face,(d-vec2(.1475,.1465))/.165+.5).rgb;plate=m*pic;base=mix(base,fc*(fc*(fc*.305306+.682171)+.012523),plate);print*=1.-plate;metal*=1.-plate;rough=mix(rough,.3,plate);coat=mix(coat,.3,plate);dirt*=1.-plate;}
     else{strip=smoothstep(-one,one,min(d.y-.064,.17-d.y));plate=smoothstep(one,-one,rr(d-${AT},vec2(${SPOT[2]}),.028));cell=smoothstep(.3,.7,tx.b)*plate;
       t*=(1.-strip)*(1.-plate);dirt*=(1.-strip)*(1.-plate);print*=1.-plate;}
     base=mix(base,pen,print);metal*=1.-print;rough=mix(rough,.34,print*.8);
