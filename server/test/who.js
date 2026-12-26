@@ -28,10 +28,10 @@ async function telegram() {
 }
 async function till(fn, ms = 4000) { const to = Date.now() + ms; for (;;) { const r = fn(); if (r) return r; if (Date.now() > to) throw new Error(`не дождались: ${fn}`); await new Promise((ok) => setTimeout(ok, 10)); } }
 
-async function up({ bot = true, admins = [1], over = {}, hush = false, hook = false, boss = '' } = {}) {
+async function up({ bot = true, admins = [1], over = {}, hush = false, hook = false, boss = '', web = '' } = {}) {
   const tg = bot ? await telegram() : null, clock = { t: 1_900_000_000 }, logs = [], share = new Map(), asked = [], net = { slow: 0 };
   const quiet = async () => { throw new Error('в проверке сети нет'); };
-  const app = S.create({ port: 0, data: ':memory:', url: URL_, botToken: bot ? TOKEN : '', botQuiet: hush, botHook: hook, adminToken: boss, tgApi: tg ? tg.api : 'http://127.0.0.1:9', admins, dev: false }, { now: () => clock.t, quiet: true, log: (x) => logs.push(x), fetch: quiet, net: { last: quiet, account: quiet, txs: quiet, run: quiet, send: quiet, close() {} }, ...over });
+  const app = S.create({ port: 0, data: ':memory:', url: URL_, botToken: bot ? TOKEN : '', botQuiet: hush, botHook: hook, adminToken: boss, tgApi: tg ? tg.api : 'http://127.0.0.1:9', tgWeb: web || 'http://127.0.0.1:9', admins, dev: false }, { now: () => clock.t, quiet: true, log: (x) => logs.push(x), fetch: quiet, net: { last: quiet, account: quiet, txs: quiet, run: quiet, send: quiet, close() {} }, ...over });
   app.ctx.chain = { holding: async (raw, o = {}) => { asked.push([raw, !!o.fresh]); if (net.slow) await new Promise((ok) => setTimeout(ok, net.slow)); const p = share.get(raw) ?? 0; if (p === 'сбой') throw new Error('сеть'); if (p === 'молчит') return new Promise(() => {}); const units = typeof p === 'bigint' ? p : SUPPLY * BigInt(Math.round(p * 1e4)) / 1_000_000n; return { units, supply: SUPPLY, percent: Number(units * 100_000_000n / SUPPLY) / 1e6, at: clock.t }; }, supply: async () => SUPPLY, whole: (u) => Number(u / require('../chain').UNIT), seen: () => clock.t, blind: () => false, health: () => ({ ok: true }) };
   const port = await app.start(); if (bot) await till(() => app.ctx.bot.name);
   let ip = 0;
@@ -42,8 +42,9 @@ async function up({ bot = true, admins = [1], over = {}, hush = false, hook = fa
   }
   const link = (m) => { const [hash, token] = m.reply_markup.inline_keyboard[0][0].url.split('#')[1].split('.'); return { hash, token }; };
   async function login(g, n) { const b = await g.post('/api/tg/begin', { admin: true }), was = tg.to(n).length; tg.say(n, `/start in_${b.code}`); if (app.ctx.settings.get().admins.includes(n)) { const m = await till(() => tg.to(n)[was]); await g.post('/api/tg/answer', { ...link(m), num: b.num }); return g.get(`/api/tg/poll?code=${b.code}`); } const m = await till(() => tg.to(n).find((x) => x.reply_markup && JSON.stringify(x.reply_markup).includes(`:${b.num}"`) && !x.used)); m.used = true; tg.press(n, m.reply_markup.inline_keyboard[0].find((k) => k.text === String(b.num)).callback_data); await till(() => app.ctx.store.one("SELECT 1 FROM confirms WHERE state = 'ok'")); return g.get(`/api/tg/poll?code=${b.code}`); }
-  async function connect(g, seed, percent) { const { payload } = await g.post('/api/wallet/nonce'), p = proof({ seed, payload, ts: clock.t }); if (percent !== undefined) share.set(p.raw, percent); await g.post('/api/wallet/proof', p.body); return p.raw; }
-  return { app, tg, clock, logs, share, asked, net, guest, link, login, connect, store: app.ctx.store, stop: async () => { await app.stop(); if (tg) tg.stop(); } };
+  async function connect(g, seed, percent, tied = false) { const { payload } = await g.post('/api/wallet/nonce'), p = proof({ seed, payload, ts: clock.t }); if (percent !== undefined) share.set(p.raw, percent); await g.post('/api/wallet/proof', p.body); if (tied) tie(p.raw, 900 + seed); return p.raw; }
+  const tie = (raw, id = 900, user = `user${id}`) => app.ctx.store.run('UPDATE sessions SET tg_id = ?, tg_name = ?, tg_user = ?, tg_at = ? WHERE wallet = ?', id, `Человек ${id}`, user, clock.t, raw);
+  return { app, tg, tie, clock, logs, share, asked, net, guest, link, login, connect, store: app.ctx.store, stop: async () => { await app.stop(); if (tg) tg.stop(); } };
 }
 
 function proof({ seed = 1, domain = 'mtonga.tonclub.club', ts, payload, key, addr, network = '-239' }) {

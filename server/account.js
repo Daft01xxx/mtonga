@@ -23,7 +23,8 @@ function create(ctx) {
     return {
       wallet: s.wallet ? { address: auth.nice(s.wallet), units: h ? String(h.units / ONE) : null, percent: of('percent'), enough: of('enough'), need_card: of('need_card'), perks: of('perks'), need_perks: of('need_perks'), gold: of('gold'), need_gold: of('need_gold') } : null,
       tg: s.tg_id ? { id: s.tg_id, name: s.tg_name, user: s.tg_user } : null, admin: ctx.isAdmin(s),
-      card: s.wallet && ctx.cards ? ctx.cards.mine(s.wallet, h) : null, bot: ctx.bot ? ctx.bot.name : '', tg_open: !!(ctx.bot && ctx.bot.open),
+      card: s.wallet && ctx.cards ? ctx.cards.mine(s.wallet, h, s) : null, bot: ctx.bot ? ctx.bot.name : '', tg_open: !!(ctx.bot && ctx.bot.open),
+      main: ctx.bot && ctx.bot.open ? '' : cf.main || '',
     };
   }
   async function holding(q) {
@@ -50,7 +51,8 @@ function create(ctx) {
   }
   proof.limit = [15, 60];
 
-  const enter = (s, u, app) => save(s, { tg_id: u.id, tg_name: u.name, tg_user: u.user, tg_at: now(), tg_app: app ? 1 : 0 });
+  const enter = (s, u, app) => { save(s, { tg_id: u.id, tg_name: u.name, tg_user: u.user, tg_at: now(), tg_app: app ? 1 : 0 }); if (u.user) same(u); };
+  const same = (u) => store.run('UPDATE sessions SET tg_name = ?, tg_user = ? WHERE tg_id = ?', u.name, u.user, u.id);
   const mark = (id, to) => `${id}.${to}.${ctx.seal(`known:${id}:${to}`)}`;
   function known(q) { const v = q.cookie('mtk'), g = /^(\d{1,16})\.(\d{10})\./.exec(v); return g && Number(g[2]) > now() && v === mark(g[1], g[2]) && settings.get().admins.includes(Number(g[1])) ? Number(g[1]) : 0; }
   const begin = (q) => { ctx.bot.need(); return ctx.bot.login(own(q).id, { admin: q.body.admin === true, ip: q.ip, ua: q.req.headers['user-agent'], known: known(q) }); };
@@ -63,7 +65,7 @@ function create(ctx) {
   function webapp(q) {
     if (!cf.botToken) throw new Oops(503, 'bot', 'Бот ещё не подключён.', 'The bot is not connected yet.');
     const id = auth.telegramUser(q.body.init, cf.botToken, now()); if (!id) throw new Oops(403, 'init', 'Telegram не подтвердил вход. Откройте приложение заново.', 'Telegram did not confirm the sign-in. Reopen the app.');
-    const was = own(q), other = was.tg_id !== id, busy = other && (was.tg_id || was.wallet || store.one('SELECT 1 AS x FROM orders WHERE session = ?', was.id)), s = busy ? q.clean() : was; if (other || s.tg_app) enter(s, { id, ...who(JSON.parse(new URLSearchParams(q.body.init).get('user'))) }, true); if (other) q.turn();
+    const was = own(q), other = was.tg_id !== id, busy = other && (was.tg_id || was.wallet || store.one('SELECT 1 AS x FROM orders WHERE session = ?', was.id)), s = busy ? q.clean() : was; const u = { id, ...who(JSON.parse(new URLSearchParams(q.body.init).get('user'))) }; if (other || s.tg_app) enter(s, u, true); else { same(u); s.tg_name = u.name; s.tg_user = u.user; } if (other) q.turn();
     return me(s);
   }
   webapp.limit = [120, 60];

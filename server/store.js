@@ -59,7 +59,7 @@ function open(file) {
 
   CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, tg_id INTEGER, what TEXT NOT NULL, data TEXT NOT NULL DEFAULT '{}');
   `);
-  for (const [t, c, type] of [['orders', 'hold', 'INTEGER NOT NULL DEFAULT 1'], ['orders', 'ip', 'TEXT'], ['payments', 'dest', 'TEXT'], ['payments', 'returned_at', 'INTEGER'], ['cards', 'face', 'TEXT'], ['cards', 'face_id', 'TEXT'], ['cards', 'face_tg', 'INTEGER'], ['cards', 'face_at', 'INTEGER']]) if (!db.prepare(`PRAGMA table_info(${t})`).all().some((x) => x.name === c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${type}`);
+  for (const [t, c, type] of [['orders', 'hold', 'INTEGER NOT NULL DEFAULT 1'], ['orders', 'ip', 'TEXT'], ['payments', 'dest', 'TEXT'], ['payments', 'returned_at', 'INTEGER'], ['cards', 'face', 'TEXT'], ['cards', 'face_id', 'TEXT'], ['cards', 'face_tg', 'INTEGER'], ['cards', 'face_at', 'INTEGER'], ['cards', 'tg', 'INTEGER']]) if (!db.prepare(`PRAGMA table_info(${t})`).all().some((x) => x.name === c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${type}`);
   db.exec('CREATE INDEX IF NOT EXISTS orders_payer ON orders (payer); CREATE INDEX IF NOT EXISTS orders_ip ON orders (ip, id); CREATE INDEX IF NOT EXISTS payments_order ON payments (order_id); CREATE INDEX IF NOT EXISTS payments_how ON payments (how, at);');
   let depth = 0;
   function tx(fn) {

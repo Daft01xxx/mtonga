@@ -9,6 +9,7 @@ const PAGES = {
   order: { blocks: ['order'], need: 'shop', title: 'Заказ кепки MTONGA', desc: 'Кепка MTONGA: оформление заказа.', hide: true },
   me: { blocks: ['me'], need: 'shop market', title: 'Мой MTONGA', desc: 'Баланс, карта и заказы.', hide: true },
   card: { blocks: ['mycard', 'perks'], icons: ['arrow-clockwise', 'download-simple', 'share-network', 'qr-code'], need: 'shop market', title: 'MTONGA CARD', desc: 'MTONGA CARD: карта держателя от 1 000 000 MTONGA.' },
+  holder: { blocks: ['holder'], icons: ['telegram-logo', 'arrow-clockwise', 'qr-code'], need: 'shop', title: 'Карта держателя MTONGA', desc: 'MTONGA CARD: карта держателя и его Telegram.', hide: true },
   in: { blocks: ['signin'], need: '', title: 'Подтверждение входа MTONGA', desc: 'Подтверждение входа.', hide: true },
   admin: { blocks: ['admin'], need: '', title: 'Управление MTONGA', desc: 'Для администраторов.', hide: true }
 };

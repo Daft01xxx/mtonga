@@ -186,7 +186,7 @@ function create(ctx) {
   async function message(m) {
     if (!m.chat || m.chat.type !== 'private' || !m.from || m.from.is_bot) return;
     const t = words(m.from), text = m.text || '', g = /^\/start(?:@\w+)?\s+in_([A-Za-z0-9_-]{32})$/.exec(text);
-    if (g) await enter(m, g[1], t); else if (text.startsWith('/')) await menu.command(m.from, text); else if (!text || !(await menu.text(m.from, text))) await support(m, t);
+    if (g) await enter(m, g[1], t); else if (text.startsWith('/')) await menu.command(m.from, text); else await support(m, t);
   }
 
   async function setup(force) {
@@ -196,7 +196,7 @@ function create(ctx) {
     for (const [m, b] of list) await call(m, b).catch((e) => { ok = false; if (on) log(`бот: ${e.message}`); });
     if (ok && on) store.run("INSERT INTO kv (k, v) VALUES ('bot.setup', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", mark);
   }
-  const take = (u) => { (u.message ? message(u.message) : u.callback_query ? press(u.callback_query) : Promise.resolve()).catch((e) => on && log(`бот: ${e.message}`)); };
+  const take = (u) => { const f = (u.message || u.callback_query || {}).from; if (f && !f.is_bot) { const w = who(f); store.run('UPDATE sessions SET tg_name = ?, tg_user = ? WHERE tg_id = ? AND (tg_name IS NOT ? OR tg_user IS NOT ?)', w.name, w.user, f.id, w.name, w.user); } (u.message ? message(u.message) : u.callback_query ? press(u.callback_query) : Promise.resolve()).catch((e) => on && log(`бот: ${e.message}`)); };
   const secret = auth.tokenHash(`${ctx.seal('tg.hook')}`).slice(0, 48), HOOK = '/api/tg/hook', done = new Set();
   async function hook(q) {
     const s = Buffer.from(String(q.req.headers['x-telegram-bot-api-secret-token'] || '')), w = Buffer.from(secret); if (!cf.botHook || s.length !== w.length || !crypto.timingSafeEqual(s, w)) throw new Oops(403, 'hook', 'Нет.', 'No.');

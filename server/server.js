@@ -20,7 +20,7 @@ function conf(env = process.env) {
   return {
     port: Number(env.MT_PORT) || 8150, data: env.MT_DATA || path.join(__dirname, 'data'), url: (env.MT_URL || 'https://mtonga.tonclub.club').replace(/\/$/, ''),
     botToken: secret(env.MT_BOT_TOKEN_FILE), botQuiet: env.MT_BOT_QUIET === '1', botHook: env.MT_BOT_HOOK === '1',
-    adminToken: secret(env.MT_ADMIN_BOT_TOKEN_FILE), tgApi: env.MT_TG_API || 'https://api.telegram.org',
+    adminToken: secret(env.MT_ADMIN_BOT_TOKEN_FILE), tgApi: env.MT_TG_API || 'https://api.telegram.org', tgWeb: env.MT_TG_WEB || 'https://t.me', main: (env.MT_MAIN || '').replace(/\/$/, ''),
     admins: String(env.MT_ADMINS || '').split(',').map((x) => Number(x.trim())).filter((x) => Number.isSafeInteger(x) && x > 0), adminsOnly: env.MT_ADMINS_ONLY === '1',
     dev: env.MT_DEV === '1' && env.NODE_ENV !== 'production',
   };

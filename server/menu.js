@@ -18,7 +18,7 @@ const PLAN = [
 const WORD = { start: 'home', menu: 'home', card: 'card', orders: 'orders', price: 'price', market: 'price', buy: 'price', alerts: 'price', caps: 'caps', plan: 'plan', story: 'plan', help: 'help', support: 'help', faq: 'help', tickets: 'help', paysupport: 'help' };
 const COMMANDS = [['start', 'Главное меню', 'Main menu'], ['card', 'Моя карта', 'My card'], ['orders', 'Мои заказы', 'My orders'], ['price', 'Цена и график', 'Price and chart'], ['caps', 'Кепки', 'Caps'], ['plan', 'План Дурова', 'Durov’s plan'], ['help', 'Задать вопрос', 'Ask a question']];
 const ABOUT = { ru: ['Цена, карта держателя, кепки и заказы MTONGA. Вопрос можно написать прямо сюда.', 'Цена, карта держателя, кепки и заказы MTONGA'], en: ['Price, holder card, caps and orders of MTONGA. Ask a question right here.', 'Price, holder card, caps and orders of MTONGA'] };
-const ASK = 600, NICK = 'nick', DAY = 86400;
+const DAY = 86400;
 
 const attr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function rich(p, noImg) {
@@ -77,10 +77,10 @@ function create(ctx, { call, lang, esc }) {
       const w = walletOf(id), min = settings.get().card_tokens, open = { text: T.t('Открыть карту', 'Open the card'), app: '/card', icon: 'gem', blue: true };
       if (!w) return { img: pic('cards'), head: 'MTONGA CARD', text: [T.t(`Карта открывается тем, у кого на кошельке от <b>${T.num(min)} MTONGA</b>. Она бесплатная.`, `The card is for holders of <b>${T.num(min)} MTONGA</b> or more. It is free.`), T.t('Подключите кошелёк в приложении, и картой можно будет управлять здесь.', 'Connect a wallet in the app and you can manage the card right here.')], keys: [[{ ...open, text: T.t('Подключить кошелёк', 'Connect a wallet'), icon: 'wallet' }], [back(T)]] };
       const h = await soon(() => ctx.account.share(w), 4000), c = ctx.cards.mine(w, h), un = h ? Number(h.units / UNIT) : null, bal = h && `${T.t('На кошельке', 'In the wallet')} <b>${T.brief(un)} MTONGA</b>`;
-      if (!c) return { img: pic('cards'), head: 'MTONGA CARD', text: [bal, !h ? T.t('Сеть TON не отвечает. Попробуйте ещё раз.', 'The TON network is not responding. Try again.') : h.enough ? T.t('Этого хватает на карту. Она бесплатная.', 'That is enough for the card. It is free.') : T.t(`До карты не хватает <b>${T.num(h.need_card)} MTONGA</b>.`, `You need <b>${T.num(h.need_card)} more MTONGA</b> for the card.`)], keys: [[!h ? { text: T.t('Попробовать ещё раз', 'Try again'), callback_data: 'm:card', icon: 'refresh', blue: true } : h.enough ? { text: T.t('Выпустить карту', 'Issue the card'), callback_data: 'm:issue', icon: 'card', blue: true } : { text: T.t('Где купить', 'Where to buy'), callback_data: 'm:price:day', icon: 'chart', blue: true }], [back(T)]] };
+      if (!c) return { img: pic('cards'), head: 'MTONGA CARD', text: [bal, !h ? T.t('Сеть TON не отвечает. Попробуйте ещё раз.', 'The TON network is not responding. Try again.') : h.enough ? T.t('Этого хватает на карту. Она бесплатная, фото и юзернейм встанут на неё из вашего Telegram.', 'That is enough for the card. It is free, your Telegram photo and username go on it.') : T.t(`До карты не хватает <b>${T.num(h.need_card)} MTONGA</b>.`, `You need <b>${T.num(h.need_card)} more MTONGA</b> for the card.`)], keys: [[!h ? { text: T.t('Попробовать ещё раз', 'Try again'), callback_data: 'm:card', icon: 'refresh', blue: true } : h.enough ? { text: T.t('Выпустить карту', 'Issue the card'), callback_data: 'm:issue', icon: 'card', blue: true } : { text: T.t('Где купить', 'Where to buy'), callback_data: 'm:price:day', icon: 'chart', blue: true }], [back(T)]] };
       return {
         img: cardPic(c), head: 'MTONGA CARD', text: [`${T.t('Цвет', 'Colour')} <b>${nameOf(T, c)}</b>\n${T.t('Номер', 'Number')} <code>${c.id}</code>${bal ? `\n${bal}` : ''}`, h && !h.enough && T.t(`Карта не действует: нужно ещё <b>${T.num(h.need_card)} MTONGA</b>.`, `The card is inactive: you need <b>${T.num(h.need_card)} more MTONGA</b>.`)],
-        keys: [[{ text: T.t('Цвет', 'Colour'), callback_data: 'm:color', icon: 'color' }, { text: T.t('Ник', 'Name'), callback_data: 'm:nick', icon: 'nick' }], [{ text: T.t('Слияние', 'Fusion'), callback_data: 'm:fuse', icon: 'fuse' }, { text: T.t('Поделиться', 'Share'), url: share(`${cf.url}/card?id=${c.id}`, T.t('Моя MTONGA CARD', 'My MTONGA CARD')), icon: 'share' }], [open], [back(T)]],
+        keys: [[{ text: T.t('Цвет', 'Colour'), callback_data: 'm:color', icon: 'color' }, { text: T.t('Ник', 'Name'), callback_data: 'm:nick', icon: 'nick' }], [{ text: T.t('Слияние', 'Fusion'), callback_data: 'm:fuse', icon: 'fuse' }, { text: T.t('Поделиться', 'Share'), url: share(`${cf.url}/holder?id=${c.id}`, T.t('Моя MTONGA CARD', 'My MTONGA CARD')), icon: 'share' }], [open], [back(T)]],
       };
     },
     async color(T, id) {
@@ -90,8 +90,8 @@ function create(ctx, { call, lang, esc }) {
       return { img: cardPic(c), head: T.t('Цвет карты', 'Card colour'), text: [`${T.t('Сейчас', 'Now')} <b>${nameOf(T, c)}</b>`, c.designs.gold === 'need' && T.t(`Золотая открывается от ${T.pct(min)} выпуска на кошельке.`, `Gold opens at ${T.pct(min)} of the supply in the wallet.`), pairs.length > 0 && T.t('Ниже цвета из ваших слияний.', 'Your fusion colours are below.')], keys: [...rows(tint), ...rows(pairs), [back(T, 'card')]] };
     },
     async nick(T, id, _, from) {
-      const w = walletOf(id), c = w && ctx.cards.mine(w, null); if (!c) return PAGES.card(T, id); put(id, { ask: NICK, till: now() + ASK }); const u = from && /^[A-Za-z0-9_]{1,32}$/.test(from.username || '') ? from.username : '';
-      return { img: cardPic(c), head: T.t('Ник на карте', 'Name on the card'), text: [T.t('Пришлите ник сообщением: латинские буквы, цифры и подчёркивание, до 32 знаков.', 'Send the name as a message: Latin letters, digits and underscores, up to 32.')], keys: [[u && c.nick.replace(/^@/, '') !== u && { text: `@${u}`, callback_data: 'm:nickme', icon: 'ok' }, c.nick && { text: T.t('Убрать ник', 'Remove the name'), callback_data: 'm:nickno', icon: 'no' }].filter(Boolean), [back(T, 'card')]].filter((r) => r.length) };
+      const w = walletOf(id), c = w && ctx.cards.mine(w, null); if (!c) return PAGES.card(T, id); const u = from && /^[A-Za-z0-9_]{1,32}$/.test(from.username || '') ? from.username : '';
+      return { img: cardPic(c), head: T.t('Ник на карте', 'Name on the card'), text: [u ? T.t('Ник на карте берётся из вашего Telegram.', 'The name on the card comes from your Telegram.') : T.t('Ник на карте берётся из Telegram, а юзернейма у вас пока нет. Задайте его в настройках Telegram.', 'The name on the card comes from Telegram, and you have no username yet. Set one in Telegram settings.')], keys: [[u && c.nick.replace(/^@/, '') !== u && { text: `@${u}`, callback_data: 'm:nickme', icon: 'ok' }, c.nick && { text: T.t('Убрать ник', 'Remove the name'), callback_data: 'm:nickno', icon: 'no' }].filter(Boolean), [back(T, 'card')]].filter((r) => r.length) };
     },
     async fuse(T, id) {
       const w = walletOf(id), c = w && ctx.cards.mine(w, null); if (!c) return PAGES.card(T, id);
@@ -134,13 +134,13 @@ function create(ctx, { call, lang, esc }) {
       if (edit) return show(chat, p); log(`бот: новый формат не принят, ${e.message}`); return call('sendMessage', { chat_id: chat, ...plain(p) });
     }
   }
-  const draw = async (from, page, arg, edit) => { const id = from.id, T = tools(L(from)); if (page !== NICK && mem(id).ask) put(id, { ask: null, till: null }); return show(id, await (PAGES[page] || PAGES.home)(T, id, arg, from), edit); };
+  const draw = async (from, page, arg, edit) => { const id = from.id, T = tools(L(from)); return show(id, await (PAGES[page] || PAGES.home)(T, id, arg, from), edit); };
 
-  const as = (id, body = {}, params = {}) => ({ s: { id: `bot:${id}`, wallet: walletOf(id), tg_id: id }, body, params, query: {} }), api = (k, q) => ctx.cards.routes[k](q);
+  const userOf = (id) => (store.one('SELECT tg_user FROM sessions WHERE tg_id = ? AND tg_user IS NOT NULL ORDER BY tg_at DESC LIMIT 1', id) || {}).tg_user || null, as = (id, body = {}, params = {}, from) => ({ s: { id: `bot:${id}`, wallet: walletOf(id), tg_id: id, tg_user: from ? from.username || null : userOf(id) }, body, params, query: {} }), api = (k, q) => ctx.cards.routes[k](q);
   const DO = {
     async wear(T, id, [base, gem]) { await api('POST /api/card/look', as(id, { base, gem })); return ['color', T.t('Готово', 'Done')]; },
-    async issue(T, id) { await api('POST /api/card', as(id)); return ['card', T.t('Карта выпущена', 'Card issued')]; },
-    async nickme(T, id, _, from) { await api('POST /api/card/look', as(id, { nick: from.username || '' })); return ['card', T.t('Ник сохранён', 'Name saved')]; },
+    async issue(T, id, _, from) { await api('POST /api/card', as(id, {}, {}, from)); return ['card', T.t('Карта выпущена', 'Card issued')]; },
+    async nickme(T, id, _, from) { await api('POST /api/card/look', as(id, { nick: from.username || '' }, {}, from)); return ['card', T.t('Ник сохранён', 'Name saved')]; },
     async nickno(T, id) { await api('POST /api/card/look', as(id, { nick: '' })); return ['card', T.t('Ник убран', 'Name removed')]; },
     async lang(T, id, [l]) { put(id, { lang: l === 'en' ? 'en' : 'ru' }); return ['home', '']; },
   };
@@ -167,12 +167,6 @@ function create(ctx, { call, lang, esc }) {
     const f = r.from, who = f.nick ? `@${esc(f.nick.replace(/^@/, ''))}` : T.t(`Держатель карты ${f.id}`, `The holder of card ${f.id}`);
     return show(from.id, { img: cardPic(f), head: T.t('Слияние карт', 'Card fusion'), text: r.mine ? [T.t('Это ваше приглашение. Отправьте его другому держателю.', 'This is your own invite. Send it to another holder.')] : [T.t(`<b>${who}</b> зовёт слить карты.`, `<b>${who}</b> invites you to fuse cards.`), T.t('Фон будет от карты друга, камни от вашей. Токены остаются у каждого.', 'The base comes from your friend’s card, the gems from yours. Tokens stay with each of you.')], keys: r.mine ? [[back(T, 'card')]] : [[{ text: T.t('Открыть приглашение', 'Open the invite'), app: `/card?m=${code}`, icon: 'fuse', blue: true }], [back(T)]] });
   }
-  async function text(from, t) {
-    const id = from.id, s = mem(id); if (s.ask !== NICK) return false; if (!(s.till > now())) { put(id, { ask: null, till: null }); return false; } const T = tools(L(from));
-    try { await api('POST /api/card/look', as(id, { nick: t.trim() })); } catch (e) { await call('sendMessage', { chat_id: id, text: e instanceof Oops ? T.t(e.ru, e.en) : T.t('Не получилось. Попробуйте ещё раз.', 'Something went wrong. Try again.') }); return true; }
-    await draw(from, 'card'); return true;
-  }
-
   const shots = new Map(); let hours = null, asked = 0, asking = null;
   const points = (k) => { if (!hours) return null; const from = hours.at(-1)[0] - (k === 'week' ? 7 : 1) * DAY, l = hours.filter((x) => x[0] >= from); return l.length > 1 ? l : null; };
   try { const w = store.one("SELECT v FROM kv WHERE k = 'bot.hours'"); if (w) hours = JSON.parse(w.v); } catch (_) { }
@@ -193,7 +187,7 @@ function create(ctx, { call, lang, esc }) {
   cardShot.limit = priceShot.limit = [120, 60];
 
   return {
-    press, command, text, draw,
+    press, command, draw,
     routes: { 'GET /api/pic/card/:file': cardShot, 'GET /api/pic/price/:file': priceShot }, stop: () => Pic.stop(),
   };
 }

@@ -16,16 +16,15 @@
   <h2 id="mk-fh" data-t="mkF" hidden>Ваши слияния</h2>
   <div class="mk-row mk-two" id="mk-two" hidden></div>
   <div class="mk-pair">
-    <form class="mk-nick" id="mk-nick" novalidate>
-      <h2 data-t="mkN">Аватарка и ник</h2>
+    <div class="mk-nick" id="mk-nick">
+      <h2 data-t="mkN">Фото и юзернейм</h2>
       <div class="mk-face">
         <span class="mk-ava" id="mk-ava" aria-hidden="true"><b>M</b><img alt="" width="320" height="320" draggable="false" hidden></span>
-        <div><button class="btn blue" type="button" id="mk-fg"><svg class="i" aria-hidden="true"><use href="#g-telegram-logo"/></svg><span data-t="mkG">Из Telegram</span></button><button class="btn pale" type="button" id="mk-fx" data-t="mkX" hidden>Убрать фото</button><p id="mk-fn" data-t="mkV">Её увидят все, кто откроет вашу карту.</p></div>
+        <div><button class="btn blue" type="button" id="mk-fg"><svg class="i" aria-hidden="true"><use href="#g-telegram-logo"/></svg><span>Взять из Telegram</span></button><button class="btn pale" type="button" id="mk-fx" data-t="mkX" hidden>Убрать фото</button></div>
       </div>
-      <div class="mk-line"><span aria-hidden="true">@</span><input id="mk-in" type="text" aria-label="Ник на карте" maxlength="33" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="nickname"></div>
-      <p id="mk-ne" role="alert"></p>
-      <button class="btn blue" type="submit" id="mk-ns" data-t="mkS">Сохранить</button>
-    </form>
+      <p class="mk-user" id="mk-user"></p>
+      <p class="mk-note" data-t="mkV">Их увидят все, кто откроет вашу карту.</p>
+    </div>
     <div class="mk-inv" id="mk-inv">
       <h2 data-t="mkI">Слить карту с другом</h2>
       <p id="mk-ip" data-t="mkIp">Фон будет с вашей карты, камни с карты друга. Токены останутся у каждого.</p>

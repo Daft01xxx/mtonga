@@ -1,7 +1,7 @@
 'use strict';
 const { DESIGNS } = require('./settings.js');
 const DAY = 86400, KEEP = 600;
-const NICK = /^@?[A-Za-z0-9_]{1,32}$/;
+const NICK = /^@?[A-Za-z0-9_]{1,32}$/, USER = /^[A-Za-z0-9_]{4,32}$/, PHOTO = 8000;
 const worn = (c, h) => (c.base === 'gold' && c.gem === 'gold' && h && !h.gold ? { base: 'blue', gem: 'blue' } : { base: c.base, gem: c.gem });
 
 function create(ctx) {
@@ -9,6 +9,8 @@ function create(ctx) {
   const byWallet = (w) => (w ? store.one('SELECT * FROM cards WHERE wallet = ?', w) : undefined), byId = (id) => store.one('SELECT * FROM cards WHERE id = ?', id);
   const fusionsOf = (id) => store.all('SELECT * FROM fusions WHERE card_a = ? OR card_b = ? ORDER BY id DESC LIMIT 100', id, id);
   const proc = (n) => String(n).replace('.', ','), many = (n, l) => n.toLocaleString(l);
+
+  const named = (s) => (s && USER.test(s.tg_user || '') ? s.tg_user : '');
 
   const pair = (c, f) => ({ with: String(f.card_a === c.id ? f.card_b : f.card_a), base: f.base, gem: f.gem });
   function designs(c, h) {
@@ -21,10 +23,10 @@ function create(ctx) {
   }
   function view(c, h) {
     const all = fusionsOf(c.id), f = c.fusion && all.find((x) => x.id === c.fusion);
-    return { id: String(c.id), nick: c.nick, face: faces.url(c), ...worn(c, h), fusion: f ? pair(c, f) : null, fusions: all.map((x) => pair(c, x)), since: c.created_at, designs: designs(c, h), active: h ? h.enough : null };
+    return { id: String(c.id), nick: c.nick, tg: !!c.tg, face: faces.url(c), ...worn(c, h), fusion: f ? pair(c, f) : null, fusions: all.map((x) => pair(c, x)), since: c.created_at, designs: designs(c, h), active: h ? h.enough : null };
   }
-  const open = (c, h) => ({ id: String(c.id), nick: c.nick, face: faces.url(c), ...worn(c, h), fused: !!c.fusion, since: c.created_at, active: h ? h.enough : null });
-  const mine = (wallet, h) => { const c = byWallet(wallet); faces.renew(c); return c ? view(c, h) : null; };
+  const open = (c, h) => ({ id: String(c.id), nick: c.nick, tg: !!(c.tg && c.nick), face: faces.url(c), ...worn(c, h), fused: !!c.fusion, fusions: fusionsOf(c.id).length, since: c.created_at, active: h ? h.enough : null });
+  const mine = (wallet, h, s) => { let c = byWallet(wallet); const u = c && c.tg && s && s.tg_id === c.tg && c.nick ? named(s) : ''; if (u && u !== c.nick) { store.run('UPDATE cards SET nick = ? WHERE id = ?', u, c.id); c = byId(c.id); } faces.renew(c); return c ? view(c, h) : null; };
 
   async function holder(q, fresh = true) {
     if (!q.s.wallet) throw new Oops(401, 'wallet', 'Подключите кошелёк.', 'Connect a wallet.');
@@ -40,12 +42,18 @@ function create(ctx) {
   }
 
   async function issue(q) {
-    const { wallet, h } = await holder(q);
-    return store.tx(() => {
-      for (let i = 0; i < 50 && !byWallet(wallet); i++) store.run('INSERT OR IGNORE INTO cards (id, wallet, base, gem, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)', crypto.randomInt(10_000_000, 100_000_000), wallet, 'blue', 'blue', now(), now());
-      return view(has(wallet), h);
-    });
+    if (!q.s.wallet) throw new Oops(401, 'wallet', 'Подключите кошелёк.', 'Connect a wallet.'); const old = byWallet(q.s.wallet), tg = q.s.tg_id;
+    if (!old && !tg) throw new Oops(401, 'tg', 'Подключите Telegram: юзернейм и фото встанут на карту сами.', 'Connect Telegram: your username and photo go on the card by themselves.');
+    const { wallet, h } = await holder(q); let made = 0;
+    store.tx(() => { for (let i = 0; i < 50 && !byWallet(wallet); i++) made = store.run('INSERT OR IGNORE INTO cards (id, wallet, nick, tg, base, gem, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', crypto.randomInt(10_000_000, 100_000_000), wallet, named(q.s), tg, 'blue', 'blue', now(), now()).changes; });
+    const c = has(wallet); if (made) await shoot(c.id, tg); return view(byId(c.id), h);
   }
+  function shoot(id, tg) { let t; return Promise.race([faces.put(id, tg), new Promise((ok) => { t = setTimeout(ok, ctx.over.photoWait || PHOTO, null); })]).catch(() => null).finally(() => clearTimeout(t)).then((r) => { if (r === null) store.run('UPDATE cards SET face_tg = ? WHERE id = ? AND tg = ? AND face IS NULL', tg, id, tg); return r; }); }
+  async function link(q) {
+    if (!q.s.wallet) throw new Oops(401, 'wallet', 'Подключите кошелёк.', 'Connect a wallet.'); const tg = q.s.tg_id; has(q.s.wallet); if (!tg) throw new Oops(401, 'tg', 'Подключите Telegram.', 'Connect Telegram.'); const { h } = await holder(q, false), u = named(q.s), c = has(q.s.wallet);
+    if (c.face_tg !== tg) faces.off(c.id); store.run('UPDATE cards SET nick = ?, tg = ?, updated_at = ? WHERE id = ?', u, tg, now(), c.id); const photo = await shoot(c.id, tg); if (photo === false) faces.off(c.id); return { ...view(byId(c.id), h), photo };
+  }
+  link.limit = [12, 60];
   async function get(q) {
     if (!q.s.wallet) throw new Oops(401, 'wallet', 'Подключите кошелёк.', 'Connect a wallet.');
     const c = byWallet(q.s.wallet); if (!c) throw new Oops(404, 'none', 'Карты ещё нет.', 'No card yet.');
@@ -60,6 +68,7 @@ function create(ctx) {
   async function look(q) {
     const b = q.body, bad = (f, ru, en) => new Oops(400, 'field', ru, en, { field: f });
     const nick = b.nick === undefined ? null : typeof b.nick === 'string' ? b.nick.trim() : ' '; if (nick && !NICK.test(nick)) throw bad('nick', 'В нике только латинские буквы, цифры и подчёркивание, до 32 знаков.', 'Latin letters, digits and underscores only, up to 32.');
+    const u = named(q.s); if (nick && nick.replace(/^@/, '').toLowerCase() !== u.toLowerCase()) throw bad('nick', 'Ник на карте берётся из Telegram.', 'The name on the card comes from Telegram.');
     if (b.base !== undefined && !DESIGNS.includes(b.base)) throw bad('base', 'Такого фона нет.', 'No such background.'); if (b.gem !== undefined && !DESIGNS.includes(b.gem)) throw bad('gem', 'Такого камня нет.', 'No such gem.');
     const { wallet, h } = await holder(q);
     return store.tx(() => {
@@ -71,13 +80,13 @@ function create(ctx) {
         else if (base === 'gold') throw new Oops(403, 'gold', `Золотая карта открывается от ${proc(settings.get().gold_min)} % выпуска. Не хватает ${h.need_gold.toLocaleString('ru-RU')} MTONGA.`, `The gold card opens at ${settings.get().gold_min}% of supply. You need ${h.need_gold.toLocaleString('en-US')} more MTONGA.`, { need: h.need_gold });
         else throw new Oops(403, 'design', 'Этого фона у вас пока нет.', 'You do not have this background yet.');
       }
-      store.run('UPDATE cards SET nick = ?, base = ?, gem = ?, fusion = ?, updated_at = ? WHERE id = ?', nick === null ? c.nick : nick, base, gem, fusion, now(), c.id); return view(byId(c.id), h);
+      store.run('UPDATE cards SET nick = ?, tg = ?, base = ?, gem = ?, fusion = ?, updated_at = ? WHERE id = ?', nick === null ? c.nick : nick ? u : '', nick ? q.s.tg_id : c.tg, base, gem, fusion, now(), c.id); if (nick && c.face_tg !== q.s.tg_id) faces.off(c.id); return view(byId(c.id), h);
     });
   }
   async function face(q) {
     if (!q.s.wallet) throw new Oops(401, 'wallet', 'Подключите кошелёк.', 'Connect a wallet.'); const c = has(q.s.wallet), quick = () => { let t; return Promise.race([ctx.account.share(c.wallet), new Promise((ok) => { t = setTimeout(ok, 3000, null); })]).catch(() => null).finally(() => clearTimeout(t)); };
     if (q.body.off === true) { faces.off(c.id); return view(byId(c.id), await quick()); }
-    if (!q.s.tg_id) throw new Oops(401, 'tg', 'Подключите Telegram.', 'Connect Telegram.'); ctx.bot.need(); const { h } = await holder(q, false);
+    if (!q.s.tg_id) throw new Oops(401, 'tg', 'Подключите Telegram.', 'Connect Telegram.'); if (c.tg && c.tg !== q.s.tg_id) throw new Oops(409, 'other', 'На карте другой Telegram. Возьмите юзернейм и фото вместе.', 'The card has another Telegram. Take the username and photo together.'); if (!faces.can(q.s.tg_id)) throw new Oops(503, 'tg', 'Сейчас аватарку можно взять только по имени пользователя, а в вашем Telegram оно не задано.', 'Right now the photo can only be found by username, and your Telegram has none.'); const { h } = await holder(q, false);
     let ok; try { ok = await faces.put(c.id, q.s.tg_id); } catch (_) { throw new Oops(503, 'tg', 'Telegram не отвечает. Попробуйте ещё раз.', 'Telegram is not responding. Try again.'); }
     if (!ok) throw new Oops(409, 'noface', 'В Telegram нет фото профиля, или оно скрыто настройками приватности.', 'There is no Telegram profile photo, or your privacy settings hide it.'); return view(byId(c.id), h);
   }
@@ -123,7 +132,7 @@ function create(ctx) {
   return {
     mine,
     routes: {
-      'POST /api/card': issue, 'GET /api/card': get, 'GET /api/card/:id': other, 'POST /api/card/look': look, 'POST /api/card/face': face, 'POST /api/card/buy': buy,
+      'POST /api/card': issue, 'GET /api/card': get, 'GET /api/card/:id': other, 'POST /api/card/look': look, 'POST /api/card/tg': link, 'POST /api/card/face': face, 'POST /api/card/buy': buy,
       'POST /api/card/invite': invite, 'GET /api/card/invite/:code': peek, 'POST /api/card/invite/:code': accept,
     },
   };

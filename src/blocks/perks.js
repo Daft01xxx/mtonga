@@ -1,6 +1,6 @@
 (() => {
   const { $, en, on, pick, data, num, usd } = M; if (!$('#perks')) return;
-  en({ pkA: 'Open the card', pkA1: 'MTONGA in your wallet', pkA2: 'Your own number anyone can check', pkA3: 'Your handle on the card', pkA4: 'Fusion with a friend’s card', pkB: 'Card perks', pkB1: 'of supply in your wallet', pkB2: 'Your handle embroidered for free', pkB3: 'A physical card in the parcel', pkC: 'Gold card' });
+  en({ pkA: 'Open the card', pkA1: 'MTONGA in your wallet', pkA2: 'Your own number anyone can check', pkA3: 'Your Telegram photo and username', pkA4: 'Fusion with a friend’s card', pkB: 'Card perks', pkB1: 'of supply in your wallet', pkB2: 'Your handle embroidered for free', pkB3: 'A physical card in the parcel', pkC: 'Gold card' });
   const pc = (x) => pick(`${num(x, 2)} %`, `${num(x, 2)}%`), short = (n) => (n >= 1e6 ? pick(`${num(n / 1e6, 2)} млн`, `${num(n / 1e6, 2)}M`) : num(n));
   on('data', () => {
     const s = data.shop || {}, all = (data.token && data.token.supply) || 930881308, price = data.market && data.market.price_usd, open = s.cardTokens ?? 1e6, a = s.cardMin ?? .5, b = s.goldMin ?? 1, c = s.off ?? 5, d = s.offShip ?? 5;

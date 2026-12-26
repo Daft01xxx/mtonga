@@ -4,7 +4,7 @@ const test = require('node:test'), assert = require('node:assert'), { up, till, 
 test('без ключа бота сайт работает, вход честно говорит, что бота нет', async () => {
   const w = await up({ bot: false }), g = w.guest();
   try {
-    assert.deepEqual(await g.get('/api/me'), { code: 200, wallet: null, tg: null, admin: false, card: null, bot: '', tg_open: false }); assert.equal(g.cookie(), '', 'просто посмотреть — без записи в базу');
+    assert.deepEqual(await g.get('/api/me'), { code: 200, wallet: null, tg: null, admin: false, card: null, bot: '', tg_open: false, main: '' }); assert.equal(g.cookie(), '', 'просто посмотреть — без записи в базу');
     for (const [p, b] of [['/api/tg/begin'], ['/api/tg/webapp', { init: 'x' }]]) { const r = await g.post(p, b); assert.equal(r.code, 503); assert.equal(r.error, 'bot'); assert.match(r.ru, /не подключён/); }
     assert.equal((await g.get('/api/tg/poll?code=x')).state, 'late'); assert.equal((await g.get('/api/holding')).code, 401);
     w.share.set(await w.connect(g, 1, 0.7), 0.7); assert.equal((await g.get('/api/me')).wallet.enough, true, 'кошелёк подключается и без бота');
